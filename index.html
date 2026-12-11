@@ -1,0 +1,3335 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>3D Oda Düzenleme Uygulaması</title>
+  <style>
+    :root {
+      --bg-panel: rgba(255, 255, 255, 0.88);
+      --bg-panel-solid: #ffffff;
+      --border: rgba(15, 23, 42, 0.1);
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: rgba(37, 99, 235, 0.1);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.1);
+      --shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.16), 0 4px 10px -4px rgba(15, 23, 42, 0.08);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #e9eef5;
+      color: var(--text);
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #canvas-container {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      touch-action: none;
+    }
+
+    #canvas-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Top Control Bar */
+    .top-bar {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+      z-index: 20;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-group {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 6px 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px 4px 6px;
+      border-right: 1px solid var(--border);
+      margin-right: 2px;
+    }
+
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .brand-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.15;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .seg-control {
+      display: inline-flex;
+      background: rgba(15, 23, 42, 0.06);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .seg-btn:hover {
+      color: var(--text);
+    }
+
+    .seg-btn.active {
+      background: #ffffff;
+      color: var(--accent);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: #f8fafc;
+      border-color: rgba(15, 23, 42, 0.2);
+    }
+
+    .btn.active-toggle {
+      background: var(--accent-soft);
+      border-color: rgba(37, 99, 235, 0.35);
+      color: var(--accent);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      border-color: rgba(220, 38, 38, 0.25);
+      color: var(--danger);
+    }
+
+    .btn-danger:hover {
+      background: #fee2e2;
+    }
+
+    /* Right Side Inspector & Add Panel */
+    .side-panel {
+      position: fixed;
+      top: 74px;
+      right: 14px;
+      width: 296px;
+      max-height: calc(100vh - 134px);
+      overflow-y: auto;
+      background: var(--bg-panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      z-index: 19;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 6px;
+      gap: 4px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(248, 250, 252, 0.7);
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+
+    .panel-tab {
+      border: none;
+      background: transparent;
+      padding: 8px 6px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .panel-tab.active {
+      background: #fff;
+      color: var(--accent);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    .panel-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel-section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 16px 8px;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      line-height: 1.5;
+      background: rgba(15, 23, 42, 0.03);
+      border-radius: 10px;
+      border: 1px dashed rgba(15, 23, 42, 0.15);
+    }
+
+    .furniture-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .furniture-item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.75);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .furniture-item-row:hover {
+      border-color: rgba(37, 99, 235, 0.4);
+      background: #fff;
+    }
+
+    .furniture-item-row.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .furniture-item-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .color-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 4px;
+      border: 1px solid rgba(0, 0, 0, 0.18);
+      flex-shrink: 0;
+    }
+
+    .furniture-item-name {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .furniture-item-dims {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .field input[type="text"],
+    .field input[type="number"],
+    .field select {
+      width: 100%;
+      padding: 7px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(15, 23, 42, 0.16);
+      background: #fff;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .field input:focus,
+    .field select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .field-row {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+    }
+
+    .field-row .field {
+      flex: 1;
+    }
+
+    .color-picker-wrap {
+      width: 42px;
+      flex: 0 0 42px !important;
+    }
+
+    .field input[type="color"] {
+      width: 100%;
+      height: 33px;
+      padding: 2px;
+      border: 1px solid rgba(15, 23, 42, 0.16);
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .preset-btn {
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .preset-btn strong {
+      display: block;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .preset-btn span {
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 2px 0;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.04);
+      color: var(--text-muted);
+    }
+
+    .status-badge.warning {
+      background: rgba(220, 38, 38, 0.12);
+      color: var(--danger);
+    }
+
+    /* Bottom Hint Bar */
+    .bottom-bar {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 16px;
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: var(--shadow);
+      z-index: 15;
+      white-space: nowrap;
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text);
+      background: #fff;
+      border: 1px solid rgba(15, 23, 42, 0.18);
+      border-radius: 5px;
+      box-shadow: 0 1px 0 rgba(15, 23, 42, 0.1);
+      margin-right: 3px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Mobile Quick Action Bar (seçili eşya için alt dokunmatik kontrol çubuğu) */
+    .mobile-quick-bar {
+      display: none;
+      position: fixed;
+      left: 10px;
+      right: 10px;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      background: var(--bg-panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 8px 10px;
+      box-shadow: var(--shadow);
+      z-index: 18;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .mobile-quick-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+      max-width: 120px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mobile-quick-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .mobile-quick-actions .btn {
+      padding: 7px 9px;
+      font-size: 12px;
+      min-height: 36px;
+    }
+
+    .touch-hint {
+      display: none;
+    }
+
+    @media (max-width: 760px) {
+      .top-bar {
+        top: max(8px, env(safe-area-inset-top));
+        left: 8px;
+        right: 8px;
+        gap: 6px;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 2px;
+      }
+      .top-bar::-webkit-scrollbar {
+        display: none;
+      }
+      .toolbar-group {
+        padding: 4px 5px;
+        gap: 5px;
+        flex-shrink: 0;
+        border-radius: 12px;
+      }
+      .brand {
+        padding: 2px 6px 2px 2px;
+      }
+      .brand-title,
+      .brand-sub {
+        display: none;
+      }
+      .seg-btn {
+        padding: 6px 9px;
+        font-size: 12px;
+        min-height: 34px;
+      }
+      .btn {
+        padding: 6px 9px;
+        font-size: 12px;
+        min-height: 34px;
+      }
+      .side-panel {
+        left: 8px;
+        right: 8px;
+        width: auto;
+        top: auto;
+        bottom: max(10px, env(safe-area-inset-bottom));
+        max-height: 58vh;
+        border-radius: 18px;
+        z-index: 25;
+      }
+      /* iOS Safari input odaklanınca otomatik zoom yapmasın */
+      .field input[type="text"],
+      .field input[type="number"],
+      .field select {
+        font-size: 16px;
+        padding: 8px 9px;
+      }
+      .panel-tab {
+        padding: 10px 8px;
+        font-size: 13px;
+      }
+      .furniture-item-row {
+        padding: 10px 12px;
+      }
+      .desktop-hints {
+        display: none;
+      }
+      .touch-hint {
+        display: inline;
+      }
+      .bottom-bar {
+        bottom: max(10px, env(safe-area-inset-bottom));
+        font-size: 11.5px;
+        padding: 6px 12px;
+        max-width: calc(100vw - 20px);
+      }
+      .mobile-quick-bar.visible {
+        display: flex;
+      }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Top Bar -->
+  <header class="top-bar">
+    <div class="toolbar-group">
+      <div class="brand">
+        <div class="brand-icon">3D</div>
+        <div>
+          <div class="brand-title">Oda Planlayıcı</div>
+          <div class="brand-sub">404 × 357 cm Kroki</div>
+        </div>
+      </div>
+
+      <div class="seg-control" role="group" aria-label="Kamera Açısı">
+        <button id="btn-cam-3d" class="seg-btn active" title="3D Perspektif Görünüm">
+          3D Perspektif
+        </button>
+        <button id="btn-cam-2d" class="seg-btn" title="Kuşbakışı 2D Plan Görünümü">
+          Kuşbakışı 2D
+        </button>
+      </div>
+    </div>
+
+    <div class="toolbar-group">
+      <button id="btn-wall-height" class="btn" title="Duvar yüksekliğini tam veya alçak olarak değiştir">
+        Duvar: Tam
+      </button>
+      <button id="btn-labels" class="btn active-toggle" title="Ölçü etiketlerini göster/gizle">
+        Ölçüler
+      </button>
+      <button id="btn-snap" class="btn active-toggle" title="5 cm ızgaraya yapıştır">
+        Izgara: 5 cm
+      </button>
+      <button id="btn-reset-cam" class="btn" title="Kamerayı sıfırla">
+        Odakla
+      </button>
+      <button id="btn-toggle-panel" class="btn btn-primary" title="Eşya panelini aç/kapat">
+        Paneli Gizle
+      </button>
+    </div>
+  </header>
+
+  <!-- Side Inspector & Add Furniture Panel -->
+  <aside id="side-panel" class="side-panel">
+    <div class="panel-tabs">
+      <button id="tab-edit" class="panel-tab active">Eşyalar & Ölçü</button>
+      <button id="tab-add" class="panel-tab">+ Eşya Ekle</button>
+    </div>
+
+    <!-- Edit Tab -->
+    <div id="panel-edit" class="panel-body">
+      <div>
+        <div class="panel-section-title">Odadaki Eşyalar</div>
+        <div id="furniture-list" class="furniture-list"></div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div id="no-selection" class="empty-state">
+        Düzenlemek için sahnedeki veya listedeki bir eşyaya tıklayın.<br />
+        Sürükleyerek taşıyabilir, <b>R</b> ile 90° döndürebilirsiniz.
+      </div>
+
+      <div id="selection-editor" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="panel-section-title">Seçili Eşya Ölçüleri (cm)</div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="edit-name">Eşya Adı</label>
+            <input id="edit-name" type="text" maxlength="28" />
+          </div>
+          <div class="field color-picker-wrap">
+            <label for="edit-color">Renk</label>
+            <input id="edit-color" type="color" />
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="edit-w">Genişlik</label>
+            <input id="edit-w" type="number" min="20" max="380" step="1" />
+          </div>
+          <div class="field">
+            <label for="edit-d">Derinlik</label>
+            <input id="edit-d" type="number" min="20" max="340" step="1" />
+          </div>
+          <div class="field">
+            <label for="edit-h">Yükseklik</label>
+            <input id="edit-h" type="number" min="15" max="255" step="1" />
+          </div>
+        </div>
+
+        <div class="field">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <label for="edit-rot-range">Dönüş Açısı (0° – 360°)</label>
+            <input id="edit-rot-num" type="number" min="0" max="360" step="1" style="width:66px; padding:3px 6px; text-align:right;" />
+          </div>
+          <input id="edit-rot-range" type="range" min="0" max="360" step="1" value="0" style="width:100%; accent-color: var(--accent); cursor:pointer;" />
+        </div>
+
+        <div id="selection-status" class="status-badge">
+          Konum: —
+        </div>
+
+        <div class="action-row">
+          <button id="btn-rotate" class="btn" title="Seçili eşyayı 45° döndür (R: 90°, ,/.: serbest)">
+            ↻ +45° Döndür
+          </button>
+          <button id="btn-delete" class="btn btn-danger" title="Seçili eşyayı sil (Delete)">
+            Sil
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Tab -->
+    <div id="panel-add" class="panel-body hidden">
+      <div>
+        <div class="panel-section-title">Hızlı Eşya Ekle</div>
+        <div class="preset-grid">
+          <button class="preset-btn" data-preset="desk">
+            <strong>PC Masası</strong>
+            <span>140 × 70 × 75 cm</span>
+          </button>
+          <button class="preset-btn" data-preset="wardrobe">
+            <strong>4 Kapaklı Dolap</strong>
+            <span>140 × 44 × 182 cm</span>
+          </button>
+          <button class="preset-btn" data-preset="crib">
+            <strong>Ev Tipi Karyola</strong>
+            <span>205 × 92 × 93 cm</span>
+          </button>
+          <button class="preset-btn" data-preset="dresser">
+            <strong>3 Çekmeceli Şifonyer</strong>
+            <span>80 × 47 × 100 cm</span>
+          </button>
+          <button class="preset-btn" data-preset="wall_decor">
+            <strong>Altay Duvar Süsü</strong>
+            <span>135 × 6 × 105 cm</span>
+          </button>
+          <button class="preset-btn" data-preset="rocker">
+            <strong>Sallanan Koltuk</strong>
+            <span>72 × 82 × 92 cm</span>
+          </button>
+          <button class="preset-btn" data-preset="bookshelf">
+            <strong>Kitaplık</strong>
+            <span>70 × 20 × 165 cm</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="panel-section-title">Özel Ölçüyle Ekle</div>
+        <div class="field-row">
+          <div class="field">
+            <label for="add-name">Ad</label>
+            <input id="add-name" type="text" value="Komodin" maxlength="28" />
+          </div>
+          <div class="field color-picker-wrap">
+            <label for="add-color">Renk</label>
+            <input id="add-color" type="color" value="#b08968" />
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="add-w">Genişlik</label>
+            <input id="add-w" type="number" value="50" min="20" max="380" />
+          </div>
+          <div class="field">
+            <label for="add-d">Derinlik</label>
+            <input id="add-d" type="number" value="45" min="20" max="340" />
+          </div>
+          <div class="field">
+            <label for="add-h">Yükseklik</label>
+            <input id="add-h" type="number" value="55" min="15" max="255" />
+          </div>
+        </div>
+
+        <button id="btn-add-custom" class="btn btn-primary" style="justify-content:center;">
+          + Odaya Ekle
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Mobile Selected Item Quick Bar -->
+  <div id="mobile-quick-bar" class="mobile-quick-bar">
+    <span id="mobile-quick-title" class="mobile-quick-title">Eşya</span>
+    <div class="mobile-quick-actions">
+      <button id="mq-rot-m15" class="btn" title="15° Sola">↺15°</button>
+      <button id="mq-rot-p45" class="btn" title="45° Sağa">↻45°</button>
+      <button id="mq-rot-p90" class="btn" title="90° Sağa">↻90°</button>
+      <button id="mq-edit" class="btn btn-primary">Ölçü</button>
+      <button id="mq-del" class="btn btn-danger">Sil</button>
+    </div>
+  </div>
+
+  <!-- Bottom Shortcuts Bar -->
+  <footer id="bottom-bar" class="bottom-bar">
+    <span class="desktop-hints"><span class="kbd">W A S D</span> Kamera</span>
+    <span class="desktop-hints"><span class="kbd">Q / E</span> Kamera 360°</span>
+    <span class="desktop-hints"><span class="kbd">↑ ↓ ← →</span> Eşya Taşı</span>
+    <span class="desktop-hints"><span class="kbd">, / .</span> Eşya 360°</span>
+    <span class="desktop-hints"><span class="kbd">R</span> 90°</span>
+    <span class="desktop-hints"><span class="kbd">Tab</span> Seç</span>
+    <span class="desktop-hints"><span class="kbd">Space</span> 2D/3D</span>
+    <span class="touch-hint">1 Parmak: Döndür / Eşya Taşı • 2 Parmak: Yakınlaştır & Kaydır</span>
+  </footer>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { DragControls } from 'three/addons/controls/DragControls.js';
+
+    // =========================================================================
+    // 1. ÖLÇEK VE KROKİ GEOMETRİSİ (1 Three.js birimi = 1 metre, 100 cm = 1.0)
+    // =========================================================================
+    const SCALE = 0.01; // cm -> m
+    const WALL_THICKNESS = 14; // cm
+    const WALL_HEIGHT_FULL = 260; // cm
+    const WALL_HEIGHT_LOW = 95; // cm
+
+    // Kroki merkezleme ofseti (oda x: 0..404 cm, z: 0..357 cm)
+    const ROOM_W = 404;
+    const ROOM_D = 357;
+    const CX = ROOM_W / 2;
+    const CZ = ROOM_D / 2;
+
+    const cmToX = (xCm) => (xCm - CX) * SCALE;
+    const cmToZ = (zCm) => (zCm - CZ) * SCALE;
+    const xToCm = (xM) => xM / SCALE + CX;
+    const zToCm = (zM) => zM / SCALE + CZ;
+
+    // Saat yönünde oda iç köşe noktaları (cm)
+    // Sağ dikey toplam: 206 + 72 + 80 = 358 cm (sol duvar 357 cm ile 1 cm toleransla kapanır)
+    const ROOM_POLYGON_CM = [
+      [0, 0],       // Sol üst
+      [404, 0],     // Sağ üst (Üst duvar: 404 cm, ortada CAM)
+      [404, 206],   // Sağ duvar: 206 cm
+      [211, 206],   // Alt sağ girinti yatay: 193 cm (404 - 193 = 211)
+      [211, 278],   // Girinti dikey: 72 cm (206 + 72 = 278)
+      [236, 278],   // Girinti sağa çıkıntı: 25 cm (211 + 25 = 236)
+      [236, 357],   // Girinti alt dikey: ~80 cm (278 + 79 = 357)
+      [0, 357],     // Alt duvar: 128 cm + Kapı (~103 cm) + 5 cm köşe
+    ];
+
+    // =========================================================================
+    // 2. SAHNE, RENDERER VE KAMERALAR
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xe9eef5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    container.appendChild(renderer.domElement);
+
+    // 3D Perspektif Kamera
+    const perspCamera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 60);
+    perspCamera.position.set(0.5, 4.6, 4.7);
+
+    // 2D Kuşbakışı Ortografik Kamera
+    const orthoFrustum = 5.4;
+    const aspect = window.innerWidth / window.innerHeight;
+    const orthoCamera = new THREE.OrthographicCamera(
+      (-orthoFrustum * aspect) / 2,
+      (orthoFrustum * aspect) / 2,
+      orthoFrustum / 2,
+      -orthoFrustum / 2,
+      0.1,
+      50
+    );
+    orthoCamera.position.set(0, 10, 0.001);
+    orthoCamera.lookAt(0, 0, 0);
+
+    let activeCamera = perspCamera;
+    let is2DMode = false;
+
+    // OrbitControls
+    const orbitControls = new OrbitControls(activeCamera, renderer.domElement);
+    orbitControls.enableDamping = true;
+    orbitControls.dampingFactor = 0.07;
+    orbitControls.maxPolarAngle = Math.PI / 2 - 0.04;
+    orbitControls.minDistance = 1.6;
+    orbitControls.maxDistance = 14;
+    orbitControls.target.set(0, 0.4, 0);
+    orbitControls.update();
+
+    // =========================================================================
+    // 3. IŞIKLANDIRMA
+    // =========================================================================
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xd4dbe5, 0.9);
+    hemiLight.position.set(0, 10, 0);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfffaf0, 1.15);
+    dirLight.position.set(3.2, 6.8, -3.5);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    dirLight.shadow.camera.near = 1;
+    dirLight.shadow.camera.far = 16;
+    dirLight.shadow.camera.left = -4.2;
+    dirLight.shadow.camera.right = 4.2;
+    dirLight.shadow.camera.top = 4.2;
+    dirLight.shadow.camera.bottom = -4.2;
+    dirLight.shadow.bias = -0.0005;
+    scene.add(dirLight);
+
+    const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.4);
+    fillLight.position.set(-4, 4, 4);
+    scene.add(fillLight);
+
+    // =========================================================================
+    // 4. PROSEDÜREL DOKULAR (PARKE ZEMİN & ÖLÇÜ ETİKETLERİ)
+    // =========================================================================
+    function createParquetTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#dec7a4';
+      ctx.fillRect(0, 0, 512, 512);
+
+      const plankH = 64;
+      const plankW = 256;
+      const tones = ['#e4cea9', '#dcbf96', '#d6b68a', '#e0c7a0', '#d9bc92'];
+
+      for (let row = 0; row < 512 / plankH; row++) {
+        const offset = (row % 2) * (plankW / 2);
+        for (let col = -1; col < 3; col++) {
+          const x = col * plankW + offset;
+          const y = row * plankH;
+          ctx.fillStyle = tones[(row * 3 + col + 5) % tones.length];
+          ctx.fillRect(x, y, plankW, plankH);
+
+          // Hafif ahşap damar çizgileri
+          ctx.strokeStyle = 'rgba(130, 92, 50, 0.08)';
+          ctx.lineWidth = 1;
+          for (let g = 0; g < 6; g++) {
+            const gy = y + 6 + g * 10;
+            ctx.beginPath();
+            ctx.moveTo(x, gy);
+            ctx.bezierCurveTo(x + plankW * 0.3, gy + 2, x + plankW * 0.7, gy - 2, x + plankW, gy);
+            ctx.stroke();
+          }
+
+          // Derz çizgisi
+          ctx.strokeStyle = 'rgba(110, 78, 42, 0.22)';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(x + 0.5, y + 0.5, plankW - 1, plankH - 1);
+        }
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(4, 4);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createTextBadge(text, bgColor = 'rgba(15, 23, 42, 0.84)', textColor = '#ffffff') {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 72;
+      const ctx = canvas.getContext('2d');
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Yuvarlatılmış etiket arka planı
+      const r = 18;
+      const w = 236;
+      const h = 52;
+      const x = 10;
+      const y = 10;
+      ctx.fillStyle = bgColor;
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = textColor;
+      ctx.font = '700 28px Inter, Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 1);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.SpriteMaterial({ map: texture, depthTest: false, transparent: true });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(0.68, 0.19, 1);
+      sprite.renderOrder = 20;
+      return sprite;
+    }
+
+    // =========================================================================
+    // 5. ODA ZEMİNİ, IZGARASI, DUVARLAR, PENCERE VE KAPI
+    // =========================================================================
+    const roomGroup = new THREE.Group();
+    scene.add(roomGroup);
+
+    // 5.1 Zemin Poligonu
+    const floorShape = new THREE.Shape();
+    ROOM_POLYGON_CM.forEach(([px, pz], idx) => {
+      const sx = cmToX(px);
+      const sy = -cmToZ(pz); // -PI/2 X dönüşü için +z -> -y
+      if (idx === 0) floorShape.moveTo(sx, sy);
+      else floorShape.lineTo(sx, sy);
+    });
+    floorShape.closePath();
+
+    const floorGeo = new THREE.ShapeGeometry(floorShape);
+    const floorMat = new THREE.MeshStandardMaterial({
+      map: createParquetTexture(),
+      roughness: 0.72,
+      metalness: 0.04,
+    });
+    const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+    floorMesh.rotation.x = -Math.PI / 2;
+    floorMesh.receiveShadow = true;
+    roomGroup.add(floorMesh);
+
+    // Zemin altı hafif gölge kaidesi
+    const basePlate = new THREE.Mesh(
+      new THREE.PlaneGeometry(14, 14),
+      new THREE.ShadowMaterial({ opacity: 0.12 })
+    );
+    basePlate.rotation.x = -Math.PI / 2;
+    basePlate.position.y = -0.004;
+    basePlate.receiveShadow = true;
+    scene.add(basePlate);
+
+    // 5.2 Zemin Ölçü Izgarası (20 cm aralıklarla kroki kareli defter hissi)
+    function buildFloorGrid() {
+      const gridMat = new THREE.LineBasicMaterial({
+        color: 0x64748b,
+        transparent: true,
+        opacity: 0.18,
+      });
+      const pts = [];
+      const step = 20; // 20 cm kareler
+
+      // Yatay çizgiler
+      for (let z = 0; z <= ROOM_D; z += step) {
+        const maxX = z <= 206 ? 404 : z <= 278 ? 211 : 236;
+        pts.push(new THREE.Vector3(cmToX(0), 0.002, cmToZ(z)));
+        pts.push(new THREE.Vector3(cmToX(maxX), 0.002, cmToZ(z)));
+      }
+      // Dikey çizgiler
+      for (let x = 0; x <= ROOM_W; x += step) {
+        const maxZ = x <= 211 ? 357 : x <= 236 ? 206 : 206;
+        pts.push(new THREE.Vector3(cmToX(x), 0.002, cmToZ(0)));
+        pts.push(new THREE.Vector3(cmToX(x), 0.002, cmToZ(maxZ)));
+        // 211..236 arası alt girinti bölümü (z: 278..357)
+        if (x > 211 && x <= 236) {
+          pts.push(new THREE.Vector3(cmToX(x), 0.002, cmToZ(278)));
+          pts.push(new THREE.Vector3(cmToX(x), 0.002, cmToZ(357)));
+        }
+      }
+
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const lines = new THREE.LineSegments(geo, gridMat);
+      roomGroup.add(lines);
+    }
+    buildFloorGrid();
+
+    // 5.3 Duvar Oluşturma Yardımcıları
+    const wallGroup = new THREE.Group();
+    roomGroup.add(wallGroup);
+
+    const wallMat = new THREE.MeshStandardMaterial({
+      color: 0xf4f2ec,
+      roughness: 0.88,
+      metalness: 0.02,
+    });
+    const wallTopMat = new THREE.MeshStandardMaterial({
+      color: 0xcbd5e1,
+      roughness: 0.8,
+    });
+    const baseboardMat = new THREE.MeshStandardMaterial({
+      color: 0xe2e8f0,
+      roughness: 0.7,
+    });
+
+    // Duvar malzemeleri: üst yüzeyi biraz daha koyu yaparak 2D kuşbakışı planda net duvar çizgisi elde ederiz
+    const wallMaterials = [wallMat, wallMat, wallTopMat, wallMat, wallMat, wallMat];
+
+    function addWallBox(x1Cm, z1Cm, x2Cm, z2Cm, y1Cm = 0, y2Cm = WALL_HEIGHT_FULL) {
+      const w = Math.abs(x2Cm - x1Cm) * SCALE;
+      const d = Math.abs(z2Cm - z1Cm) * SCALE;
+      const h = Math.abs(y2Cm - y1Cm) * SCALE;
+      if (w <= 0 || d <= 0 || h <= 0) return null;
+
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMaterials);
+      mesh.position.set(
+        cmToX((x1Cm + x2Cm) / 2),
+        ((y1Cm + y2Cm) / 2) * SCALE,
+        cmToZ((z1Cm + z2Cm) / 2)
+      );
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      wallGroup.add(mesh);
+      return mesh;
+    }
+
+    const T = WALL_THICKNESS;
+    const H = WALL_HEIGHT_FULL;
+
+    // --- Üst Duvar (404 cm, ortada 180 cm CAM/pencere boşluğu: x=112..292) ---
+    const WIN_X1 = 112;
+    const WIN_X2 = 292;
+    const WIN_Y1 = 90;
+    const WIN_Y2 = 225;
+
+    addWallBox(-T, -T, WIN_X1, 0, 0, H);         // Sol üst duvar parçası
+    addWallBox(WIN_X2, -T, 404 + T, 0, 0, H);    // Sağ üst duvar parçası
+    addWallBox(WIN_X1, -T, WIN_X2, 0, 0, WIN_Y1); // Pencere altı denizlik duvarı
+    addWallBox(WIN_X1, -T, WIN_X2, 0, WIN_Y2, H); // Pencere üstü lento
+
+    // Pencere (CAM) Çerçevesi ve Cam Paneli
+    const windowGroup = new THREE.Group();
+    wallGroup.add(windowGroup);
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, metalness: 0.05 });
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0x93c5fd,
+      transparent: true,
+      opacity: 0.36,
+      roughness: 0.08,
+      metalness: 0.1,
+      transmission: 0.5,
+    });
+
+    const winW = (WIN_X2 - WIN_X1) * SCALE;
+    const winH = (WIN_Y2 - WIN_Y1) * SCALE;
+    const winMidX = cmToX((WIN_X1 + WIN_X2) / 2);
+    const winMidY = ((WIN_Y1 + WIN_Y2) / 2) * SCALE;
+    const winZ = cmToZ(-T / 2);
+
+    // Cam
+    const glassPane = new THREE.Mesh(new THREE.BoxGeometry(winW - 0.08, winH - 0.08, 0.02), glassMat);
+    glassPane.position.set(winMidX, winMidY, winZ);
+    windowGroup.add(glassPane);
+
+    // Denizlik (içeri hafif taşan mermer)
+    const sill = new THREE.Mesh(
+      new THREE.BoxGeometry(winW + 0.08, 0.035, (T + 5) * SCALE),
+      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 })
+    );
+    sill.position.set(winMidX, WIN_Y1 * SCALE + 0.015, cmToZ(-T / 2 + 2));
+    sill.castShadow = true;
+    sill.receiveShadow = true;
+    windowGroup.add(sill);
+
+    // Çerçeve doğramaları (üst, alt, sol, sağ, orta kayıt)
+    const frameThick = 0.055;
+    const frameDepth = 0.08;
+    const addFrameBar = (w, h, d, x, y, z) => {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), frameMat);
+      bar.position.set(x, y, z);
+      windowGroup.add(bar);
+    };
+    addFrameBar(winW, frameThick, frameDepth, winMidX, WIN_Y2 * SCALE - frameThick / 2, winZ);
+    addFrameBar(winW, frameThick, frameDepth, winMidX, WIN_Y1 * SCALE + frameThick / 2 + 0.02, winZ);
+    addFrameBar(frameThick, winH, frameDepth, cmToX(WIN_X1) + frameThick / 2, winMidY, winZ);
+    addFrameBar(frameThick, winH, frameDepth, cmToX(WIN_X2) - frameThick / 2, winMidY, winZ);
+    addFrameBar(frameThick * 0.85, winH, frameDepth * 0.85, winMidX, winMidY, winZ);
+
+    // --- Sol Duvar (357 cm) ---
+    addWallBox(-T, 0, 0, 357 + T, 0, H);
+
+    // --- Sağ Duvar (206 cm) ---
+    addWallBox(404, 0, 404 + T, 206 + T, 0, H);
+
+    // --- Alt Sağ Girinti: 193 cm yatay, 72 cm dikey, 25 cm yatay, 80 cm dikey ---
+    addWallBox(211, 206, 404 + T, 206 + T, 0, H);       // 193 cm duvar
+    addWallBox(211, 206, 211 + T, 278, 0, H);           // 72 cm duvar
+    addWallBox(211, 278 - T, 236 + T, 278, 0, H);       // 25 cm çıkıntı duvarı
+    addWallBox(236, 278, 236 + T, 357 + T, 0, H);       // 80 cm (79 cm) alt sağ duvar
+
+    // --- Alt Duvar: 128 cm + Kapı boşluğu (x=5..108) + 5 cm sol köşe ---
+    const DOOR_X1 = 5;
+    const DOOR_X2 = 108; // 236 - 128 = 108 -> kapı açıklığı 103 cm (kasa dahil)
+    const DOOR_H = 210;
+
+    addWallBox(DOOR_X2, 357, 236 + T, 357 + T, 0, H);   // 128 cm alt duvar
+    addWallBox(-T, 357, DOOR_X1, 357 + T, 0, H);        // 5 cm sol alt duvar parçası
+    addWallBox(DOOR_X1, 357, DOOR_X2, 357 + T, DOOR_H, H); // Kapı üstü lento
+
+    // --- Dalgalı Lacivert MDF Duvar Paneli + Arka Sıcak Beyaz LED Aydınlatma ---
+    const navyPanelMat = new THREE.MeshStandardMaterial({
+      color: 0x132944,
+      roughness: 0.72,
+      metalness: 0.04,
+    });
+    const ledCoreMat = new THREE.MeshBasicMaterial({
+      color: 0xfff8dc,
+    });
+
+    function createWavyLedHaloTexture(lenM, baseH, amp, freq, phase, glowBandH) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Canvas Y: 0 (üst) = baseH + amp + glowBandH, 256 (alt) = baseH - amp - 0.04
+      const yMin = baseH - amp - 0.04;
+      const yMax = baseH + amp + glowBandH;
+      const toCanvasY = (yM) => (1 - (yM - yMin) / (yMax - yMin)) * canvas.height;
+
+      const drawWaveStroke = (lineW, color, blurPx, yOffsetM = 0) => {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineW;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.filter = blurPx > 0 ? `blur(${blurPx}px)` : 'none';
+        ctx.beginPath();
+        const steps = 80;
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const xM = -lenM / 2 + t * lenM;
+          const yM = baseH + Math.sin(xM * freq + phase) * amp + yOffsetM;
+          const cx = t * canvas.width;
+          const cy = toCanvasY(yM);
+          if (i === 0) ctx.moveTo(cx, cy);
+          else ctx.lineTo(cx, cy);
+        }
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      // Yukarı doğru yumuşak yayılan sıcak beyaz LED halosu
+      drawWaveStroke(78, 'rgba(255, 232, 168, 0.36)', 24, 0.075);
+      drawWaveStroke(44, 'rgba(255, 242, 198, 0.65)', 12, 0.035);
+      drawWaveStroke(18, 'rgba(255, 252, 235, 0.95)', 4, 0.01);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return { tex, yMin, yMax };
+    }
+
+    function addWavyNavyWall(x1Cm, z1Cm, x2Cm, z2Cm, nx, nz, baseHCm = 130, ampCm = 7, addLight = false) {
+      const lenCm = Math.hypot(x2Cm - x1Cm, z2Cm - z1Cm);
+      if (lenCm < 2) return;
+
+      const lenM = lenCm * SCALE;
+      const baseH = baseHCm * SCALE;
+      const amp = ampCm * SCALE;
+      const freq = (Math.PI * 2) / 0.56; // ~56 cm dalga boyu (fotoğraftaki yumuşak dalga ritmi)
+      const phase = 0.6;
+      const panelDepth = 0.024; // 2.4 cm MDF kalınlığı (LED gizleme boşluğu dahil)
+      const glowBandH = 0.36;   // Yukarı doğru 36 cm LED ışık yayılımı
+
+      const segGroup = new THREE.Group();
+      segGroup.position.set(cmToX((x1Cm + x2Cm) / 2), 0, cmToZ((z1Cm + z2Cm) / 2));
+      segGroup.rotation.y = Math.atan2(nx, nz); // Yerel +Z daima odanın içine bakar
+      wallGroup.add(segGroup);
+
+      // 1. Duvar yüzeyinde arkadan sızan sıcak beyaz LED ışık halosu
+      const { tex, yMin, yMax } = createWavyLedHaloTexture(lenM, baseH, amp, freq, phase, glowBandH);
+      const haloH = yMax - yMin;
+      const haloMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(lenM, haloH),
+        new THREE.MeshBasicMaterial({
+          map: tex,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.NormalBlending,
+        })
+      );
+      haloMesh.position.set(0, (yMin + yMax) / 2, 0.005);
+      segGroup.add(haloMesh);
+
+      // 2. Dalgalı üst kenarın hemen arkasındaki parlak LED şerit borusu
+      const ledPts = [];
+      const segs = Math.max(12, Math.round(lenCm / 4));
+      for (let i = 0; i <= segs; i++) {
+        const xM = -lenM / 2 + (i / segs) * lenM;
+        const yM = baseH + Math.sin(xM * freq + phase) * amp - 0.004;
+        ledPts.push(new THREE.Vector3(xM, yM, 0.01));
+      }
+      const ledCurve = new THREE.CatmullRomCurve3(ledPts);
+      const ledTube = new THREE.Mesh(new THREE.TubeGeometry(ledCurve, segs, 0.007, 6, false), ledCoreMat);
+      segGroup.add(ledTube);
+
+      // 3. Dalgalı Lacivert MDF Panel (3D ExtrudeGeometry)
+      const shape = new THREE.Shape();
+      shape.moveTo(-lenM / 2, 0);
+      shape.lineTo(lenM / 2, 0);
+      for (let i = segs; i >= 0; i--) {
+        const xM = -lenM / 2 + (i / segs) * lenM;
+        const yM = baseH + Math.sin(xM * freq + phase) * amp;
+        shape.lineTo(xM, yM);
+      }
+      shape.closePath();
+
+      const extrudeGeo = new THREE.ExtrudeGeometry(shape, {
+        depth: panelDepth - 0.008,
+        bevelEnabled: false,
+      });
+      const panelMesh = new THREE.Mesh(extrudeGeo, navyPanelMat);
+      panelMesh.position.z = 0.012; // Arkada LED şeridi için 1.2 cm boşluk bırakır
+      panelMesh.castShadow = true;
+      panelMesh.receiveShadow = true;
+      segGroup.add(panelMesh);
+
+      // 4. Gerçek duvar üstü LED ambiyans ışığı (seçili ana duvarlarda)
+      if (addLight) {
+        const ledPoint = new THREE.PointLight(0xffefc2, 0.45, 2.8, 1.8);
+        ledPoint.position.set(0, baseH + 0.14, 0.18);
+        segGroup.add(ledPoint);
+      }
+    }
+
+    // Tüm iç duvarlara dalgalı lacivert panel + arka LED uygula (dolap arkası sol duvar düz duvar olarak bırakılır)
+    addWavyNavyWall(0, 0, WIN_X1, 0, 0, 1, 130, 7, false);       // Üst duvar sol parça
+    addWavyNavyWall(WIN_X1, 0, WIN_X2, 0, 0, 1, 76, 5, false);   // Pencere altı (denizlik altında)
+    addWavyNavyWall(WIN_X2, 0, 404, 0, 0, 1, 130, 7, false);     // Üst duvar sağ parça
+    addWavyNavyWall(404, 0, 404, 206, -1, 0, 130, 7, true);      // Sağ duvar (206 cm)
+    addWavyNavyWall(211, 206, 404, 206, 0, -1, 130, 7, true);    // Alt sağ girinti (193 cm)
+    addWavyNavyWall(211, 206, 211, 278, -1, 0, 130, 7, false);   // Girinti dikey (72 cm)
+    addWavyNavyWall(211, 278, 236, 278, 0, 1, 130, 5, false);    // Girinti çıkıntı (25 cm)
+    addWavyNavyWall(236, 278, 236, 357, -1, 0, 130, 7, false);   // Girinti alt dikey (80 cm)
+    addWavyNavyWall(DOOR_X2, 357, 236, 357, 0, -1, 130, 7, false);// Alt duvar (128 cm)
+    addWavyNavyWall(0, 357, DOOR_X1, 357, 0, -1, 130, 3, false); // Sol alt köşe (5 cm)
+    // Sol duvar (357 cm, dolap arkası): sade düz duvar
+
+    // Kapı Kasası, Kapı Kanadı ve Zemin Açılma Yayı
+    const doorGroup = new THREE.Group();
+    wallGroup.add(doorGroup);
+    const doorWoodMat = new THREE.MeshStandardMaterial({ color: 0xb07d56, roughness: 0.6 });
+    const doorFrameMat = new THREE.MeshStandardMaterial({ color: 0x8d5f3c, roughness: 0.65 });
+
+    // Kasa dikmeleri
+    const jambW = 0.045;
+    const leftJamb = new THREE.Mesh(new THREE.BoxGeometry(jambW, DOOR_H * SCALE, (T + 2) * SCALE), doorFrameMat);
+    leftJamb.position.set(cmToX(DOOR_X1) + jambW / 2, (DOOR_H / 2) * SCALE, cmToZ(357 + T / 2));
+    doorGroup.add(leftJamb);
+
+    const rightJamb = new THREE.Mesh(new THREE.BoxGeometry(jambW, DOOR_H * SCALE, (T + 2) * SCALE), doorFrameMat);
+    rightJamb.position.set(cmToX(DOOR_X2) - jambW / 2, (DOOR_H / 2) * SCALE, cmToZ(357 + T / 2));
+    doorGroup.add(rightJamb);
+
+    const topJamb = new THREE.Mesh(new THREE.BoxGeometry((DOOR_X2 - DOOR_X1) * SCALE, jambW, (T + 2) * SCALE), doorFrameMat);
+    topJamb.position.set(cmToX((DOOR_X1 + DOOR_X2) / 2), DOOR_H * SCALE - jambW / 2, cmToZ(357 + T / 2));
+    doorGroup.add(topJamb);
+
+    // Hafif aralık kapı kanadı (sol menteşeden içeri 35° açık)
+    const leafW = (DOOR_X2 - DOOR_X1) * SCALE - jambW * 2;
+    const doorPivot = new THREE.Group();
+    doorPivot.position.set(cmToX(DOOR_X1) + jambW, 0, cmToZ(357));
+    doorPivot.rotation.y = Math.PI * 0.24; // içeri doğru açık
+    const leafMesh = new THREE.Mesh(new THREE.BoxGeometry(leafW, (DOOR_H - 4) * SCALE, 0.04), doorWoodMat);
+    leafMesh.position.set(leafW / 2, ((DOOR_H - 4) / 2) * SCALE, -0.02);
+    leafMesh.castShadow = true;
+    doorPivot.add(leafMesh);
+
+    // Kapı kolu
+    const handle = new THREE.Mesh(
+      new THREE.BoxGeometry(0.11, 0.022, 0.09),
+      new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 })
+    );
+    handle.position.set(leafW - 0.1, 1.0, -0.02);
+    doorPivot.add(handle);
+    doorGroup.add(doorPivot);
+
+    // Zemin üzerinde kapı açılma alanı yayı (çarpışma farkındalığı için)
+    const arcPts = [];
+    const hingeX = cmToX(DOOR_X1) + jambW;
+    const hingeZ = cmToZ(357);
+    for (let i = 0; i <= 28; i++) {
+      const a = (i / 28) * (Math.PI / 2);
+      arcPts.push(new THREE.Vector3(hingeX + Math.cos(a) * leafW, 0.005, hingeZ - Math.sin(a) * leafW));
+    }
+    const arcGeo = new THREE.BufferGeometry().setFromPoints(arcPts);
+    const arcMat = new THREE.LineDashedMaterial({ color: 0x9a6b48, dashSize: 0.06, gapSize: 0.04, opacity: 0.75, transparent: true });
+    const arcLine = new THREE.Line(arcGeo, arcMat);
+    arcLine.computeLineDistances();
+    roomGroup.add(arcLine);
+
+    // 5.4 Kroki Ölçü Etiketleri
+    const labelGroup = new THREE.Group();
+    roomGroup.add(labelGroup);
+
+    const dimensionLabels = [
+      { text: '404 cm (Cam)', x: 202, z: -24, bg: 'rgba(37, 99, 235, 0.9)' },
+      { text: '357 cm', x: -30, z: 178 },
+      { text: '206 cm', x: 432, z: 103 },
+      { text: '193 cm', x: 308, z: 230 },
+      { text: '72 cm', x: 238, z: 242 },
+      { text: '25 cm', x: 224, z: 262 },
+      { text: '80 cm', x: 266, z: 318 },
+      { text: '128 cm', x: 172, z: 382 },
+      { text: 'Kapı', x: 56, z: 382, bg: 'rgba(141, 95, 60, 0.92)' },
+    ];
+
+    dimensionLabels.forEach((item) => {
+      const sp = createTextBadge(item.text, item.bg);
+      sp.position.set(cmToX(item.x), 0.12, cmToZ(item.z));
+      labelGroup.add(sp);
+    });
+
+    // =========================================================================
+    // 6. 3D MOBİLYA MODELLERİ (GERÇEKÇİ STANDART ÖLÇÜLER + DİNAMİK BOYUTLAMA)
+    // =========================================================================
+    const furnitureItems = []; // { id, name, type, w, d, h, color, group, labelSprite }
+    let nextId = 1;
+    let selectedItem = null;
+    let snapEnabled = true;
+    const SNAP_CM = 5;
+
+    function createAltayWallDecorTexture(displayName = 'Altay') {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 880;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const drawGlow = (cx, cy, rInner, rOuter, alpha = 0.72) => {
+        const g = ctx.createRadialGradient(cx, cy, rInner, cx, cy, rOuter);
+        g.addColorStop(0, `rgba(255, 196, 102, ${alpha})`);
+        g.addColorStop(0.55, `rgba(255, 165, 64, ${alpha * 0.45})`);
+        g.addColorStop(1, 'rgba(255, 150, 40, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rOuter, 0, Math.PI * 2);
+        ctx.fill();
+      };
+
+      const drawPullCord = (x, y, len = 62) => {
+        ctx.strokeStyle = 'rgba(245, 240, 232, 0.9)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x, y + len);
+        ctx.stroke();
+        ctx.fillStyle = '#e7dfd3';
+        ctx.beginPath();
+        ctx.arc(x, y + len + 4, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      };
+
+      const drawStar = (cx, cy, r, color) => {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.fillStyle = color;
+        ctx.shadowColor = 'rgba(0,0,0,0.22)';
+        ctx.shadowBlur = 4;
+        ctx.shadowOffsetY = 2;
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const rad = i % 2 === 0 ? r : r * 0.44;
+          const ang = (i * Math.PI) / 5 - Math.PI / 2;
+          const sx = Math.cos(ang) * rad;
+          const sy = Math.sin(ang) * rad;
+          if (i === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      };
+
+      const drawCloudPath = (cx, cy, scale) => {
+        ctx.beginPath();
+        ctx.arc(cx - 105 * scale, cy + 25 * scale, 58 * scale, Math.PI * 0.5, Math.PI * 1.45);
+        ctx.arc(cx - 58 * scale, cy - 22 * scale, 62 * scale, Math.PI * 1.05, Math.PI * 1.85);
+        ctx.arc(cx + 15 * scale, cy - 35 * scale, 70 * scale, Math.PI * 1.1, Math.PI * 1.92);
+        ctx.arc(cx + 95 * scale, cy - 8 * scale, 56 * scale, Math.PI * 1.25, Math.PI * 0.5);
+        ctx.closePath();
+      };
+
+      // 1. Arka sıcak LED ışıkları
+      drawGlow(395, 195, 35, 195, 0.78); // Balonlar
+      drawGlow(715, 295, 45, 205, 0.8);  // Ay ve Kurt
+      drawGlow(505, 515, 55, 220, 0.85); // Altay Bulutu
+      drawGlow(215, 625, 35, 165, 0.75); // Ayıcık
+      drawGlow(815, 610, 35, 165, 0.78); // Sıcak Hava Balonu
+
+      // 2. Sol Üst: 4'lü Ahşap Balon Kümesi
+      drawPullCord(402, 278, 65);
+      const drawBalloon = (bx, by, r, color) => {
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.shadowColor = 'rgba(55, 35, 18, 0.25)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 4;
+        ctx.beginPath();
+        ctx.ellipse(bx, by, r * 0.94, r, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(bx - 9, by + r - 3);
+        ctx.lineTo(bx + 9, by + r - 3);
+        ctx.lineTo(bx + 13, by + r + 10);
+        ctx.lineTo(bx - 13, by + r + 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      };
+      drawBalloon(492, 165, 56, '#5b3a24'); // Koyu kahve (arka)
+      drawBalloon(305, 212, 72, '#c8bfb0'); // Açık bej (sol)
+      drawBalloon(488, 224, 58, '#e7e1d5'); // Krem (sağ alt)
+      drawBalloon(402, 175, 76, '#a47c4c'); // Karamel (ön orta)
+
+      // 3. Sağ Üst: Hilal Ay ve Uluyan Kurt Yavrusu
+      drawPullCord(705, 412, 62);
+      ctx.save();
+      ctx.fillStyle = '#ede7dc';
+      ctx.shadowColor = 'rgba(55, 35, 18, 0.22)';
+      ctx.shadowBlur = 12;
+      ctx.shadowOffsetY = 4;
+      ctx.beginPath();
+      ctx.arc(715, 295, 145, 0.28 * Math.PI, 1.48 * Math.PI, false);
+      ctx.arc(770, 252, 118, 1.42 * Math.PI, 0.36 * Math.PI, true);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Kurt yavrusu
+      ctx.save();
+      ctx.translate(725, 285);
+      // Kuyruk
+      ctx.fillStyle = '#6e472b';
+      ctx.beginPath();
+      ctx.moveTo(45, 62);
+      ctx.quadraticCurveTo(105, 58, 102, 10);
+      ctx.quadraticCurveTo(82, 22, 70, 40);
+      ctx.quadraticCurveTo(60, 48, 35, 52);
+      ctx.closePath();
+      ctx.fill();
+      // Gövde
+      ctx.beginPath();
+      ctx.ellipse(8, 38, 48, 42, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+      // Krem göğüs ve karın
+      ctx.fillStyle = '#e9e1d4';
+      ctx.beginPath();
+      ctx.ellipse(-16, 32, 26, 34, 0.12, 0, Math.PI * 2);
+      ctx.fill();
+      // Kafa (yukarı bakan uluyan profil)
+      ctx.fillStyle = '#6e472b';
+      ctx.beginPath();
+      ctx.ellipse(-8, -28, 42, 34, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+      // Kulaklar
+      ctx.beginPath();
+      ctx.moveTo(12, -45);
+      ctx.lineTo(38, -76);
+      ctx.lineTo(34, -30);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#e9e1d4';
+      ctx.beginPath();
+      ctx.moveTo(16, -45);
+      ctx.lineTo(32, -66);
+      ctx.lineTo(30, -37);
+      ctx.closePath();
+      ctx.fill();
+      // Krem yüz / burun kısmı
+      ctx.fillStyle = '#e9e1d4';
+      ctx.beginPath();
+      ctx.ellipse(-28, -28, 25, 22, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+      // Burun ucu
+      ctx.fillStyle = '#231914';
+      ctx.beginPath();
+      ctx.arc(-52, -44, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      // Kapalı mutlu göz
+      ctx.strokeStyle = '#231914';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(-20, -34, 7, 0.1 * Math.PI, 0.9 * Math.PI);
+      ctx.stroke();
+      // Patiler
+      ctx.fillStyle = '#e9e1d4';
+      ctx.beginPath();
+      ctx.roundRect(-34, 66, 42, 13, 6);
+      ctx.fill();
+      ctx.restore();
+
+      // 4. Orta: "Altay" Bulutu
+      drawPullCord(505, 588, 66);
+      ctx.save();
+      ctx.fillStyle = '#efeae0';
+      ctx.shadowColor = 'rgba(55, 35, 18, 0.22)';
+      ctx.shadowBlur = 14;
+      ctx.shadowOffsetY = 5;
+      drawCloudPath(505, 515, 1.18);
+      ctx.fill();
+      ctx.restore();
+
+      // Ahşap kesim "Altay" yazısı
+      ctx.save();
+      ctx.fillStyle = '#5b3a24';
+      ctx.shadowColor = 'rgba(40, 22, 10, 0.28)';
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetX = 2;
+      ctx.shadowOffsetY = 3;
+      ctx.font = 'italic 700 108px "Brush Script MT", "Segoe Script", "Comic Sans MS", Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(displayName, 505, 518);
+      ctx.restore();
+
+      // 5. Sol Alt: Papyonlu Sevimli Ayıcık
+      drawPullCord(222, 725, 65);
+      ctx.save();
+      ctx.translate(222, 622);
+      ctx.fillStyle = '#b79772';
+      ctx.shadowColor = 'rgba(55, 35, 18, 0.22)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 4;
+      // Kulaklar
+      ctx.beginPath();
+      ctx.arc(-62, -68, 26, 0, Math.PI * 2);
+      ctx.arc(54, -76, 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e6ddd0';
+      ctx.beginPath();
+      ctx.arc(-62, -68, 13, 0, Math.PI * 2);
+      ctx.arc(54, -76, 13, 0, Math.PI * 2);
+      ctx.fill();
+      // Kafa
+      ctx.fillStyle = '#b79772';
+      ctx.beginPath();
+      ctx.ellipse(-4, -30, 72, 62, -0.08, 0, Math.PI * 2);
+      ctx.fill();
+      // Gövde
+      ctx.beginPath();
+      ctx.ellipse(2, 54, 62, 56, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // El sallayan sağ kol ve sol kol
+      ctx.beginPath();
+      ctx.ellipse(66, 26, 28, 18, -0.55, 0, Math.PI * 2);
+      ctx.ellipse(-56, 44, 20, 30, 0.35, 0, Math.PI * 2);
+      ctx.fill();
+      // Ayaklar
+      ctx.beginPath();
+      ctx.ellipse(-40, 95, 26, 20, 0.2, 0, Math.PI * 2);
+      ctx.ellipse(46, 95, 26, 20, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+      // Krem burun bölgesi
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#ede6da';
+      ctx.beginPath();
+      ctx.ellipse(-4, -14, 34, 24, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Gözler, burun ve gülümseme
+      ctx.fillStyle = '#1f1612';
+      ctx.beginPath();
+      ctx.arc(-30, -40, 6, 0, Math.PI * 2);
+      ctx.arc(22, -44, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(-4, -22, 12, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#1f1612';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(-4, -14);
+      ctx.lineTo(-4, -4);
+      ctx.moveTo(-16, -6);
+      ctx.quadraticCurveTo(-4, 4, 8, -6);
+      ctx.stroke();
+      // Koyu kahve papyon
+      ctx.fillStyle = '#5b3a24';
+      ctx.beginPath();
+      ctx.moveTo(0, 22);
+      ctx.lineTo(-24, 10);
+      ctx.lineTo(-24, 34);
+      ctx.closePath();
+      ctx.moveTo(0, 22);
+      ctx.lineTo(24, 10);
+      ctx.lineTo(24, 34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(0, 22, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 6. Sağ Alt: Çizgili Sıcak Hava Balonu
+      drawPullCord(815, 738, 60);
+      ctx.save();
+      ctx.translate(815, 595);
+      ctx.shadowColor = 'rgba(55, 35, 18, 0.22)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 4;
+
+      // Balon dış konturu
+      const balloonPath = new Path2D();
+      balloonPath.moveTo(0, -108);
+      balloonPath.bezierCurveTo(108, -108, 118, 8, 32, 78);
+      balloonPath.lineTo(-32, 78);
+      balloonPath.bezierCurveTo(-118, 8, -108, -108, 0, -108);
+      balloonPath.closePath();
+
+      ctx.fillStyle = '#ede6da';
+      ctx.fill(balloonPath);
+
+      // Çizgiler (clip içinde)
+      ctx.save();
+      ctx.clip(balloonPath);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#9d7548';
+      // Orta şerit
+      ctx.beginPath();
+      ctx.ellipse(0, -15, 22, 110, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Yan şeritler
+      ctx.beginPath();
+      ctx.ellipse(-66, -15, 20, 110, -0.18, 0, Math.PI * 2);
+      ctx.ellipse(66, -15, 20, 110, 0.18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // İpler ve Sepet
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#5b3a24';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-22, 78);
+      ctx.lineTo(-18, 102);
+      ctx.moveTo(22, 78);
+      ctx.lineTo(18, 102);
+      ctx.stroke();
+
+      ctx.fillStyle = '#5b3a24';
+      ctx.beginPath();
+      ctx.roundRect(-26, 98, 52, 42, 8);
+      ctx.fill();
+      ctx.restore();
+
+      // 7. İki Küçük Alt Bulut
+      ctx.save();
+      ctx.fillStyle = '#efeae0';
+      ctx.shadowColor = 'rgba(55, 35, 18, 0.18)';
+      ctx.shadowBlur = 6;
+      ctx.shadowOffsetY = 3;
+      drawCloudPath(405, 752, 0.42);
+      ctx.fill();
+      drawCloudPath(645, 712, 0.4);
+      ctx.fill();
+      ctx.restore();
+
+      // 8. Dağınık Küçük Ahşap Yıldızlar
+      const stars = [
+        [248, 115, 16, '#b09169'],
+        [168, 212, 15, '#5b3a24'],
+        [578, 105, 15, '#5b3a24'],
+        [818, 168, 14, '#cfc5b5'],
+        [182, 338, 13, '#cfc5b5'],
+        [338, 342, 15, '#5b3a24'],
+        [278, 405, 14, '#cfc5b5'],
+        [458, 398, 14, '#a47c4c'],
+        [168, 472, 15, '#a47c4c'],
+        [312, 495, 14, '#a47c4c'],
+        [898, 412, 15, '#5b3a24'],
+        [548, 775, 15, '#5b3a24'],
+        [758, 788, 14, '#cfc5b5'],
+      ];
+      stars.forEach(([sx, sy, sr, sc]) => drawStar(sx, sy, sr, sc));
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    const PAINTING_DATA_URLS = {
+      painting_1: 'data:image/jpeg;base64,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',
+      painting_2: 'data:image/jpeg;base64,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',
+    };
+    const paintingTextureCache = {};
+
+    function getPaintingTexture(key) {
+      if (paintingTextureCache[key]) return paintingTextureCache[key];
+      const tex = new THREE.Texture();
+      const img = new Image();
+      img.onload = () => {
+        tex.image = img;
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.needsUpdate = true;
+      };
+      img.src = PAINTING_DATA_URLS[key];
+      paintingTextureCache[key] = tex;
+      return tex;
+    }
+
+    function buildFurnitureVisuals(group, type, wCm, dCm, hCm, colorHex, name) {
+      // Eski alt objeleri temizle
+      while (group.children.length > 0) {
+        const child = group.children[0];
+        group.remove(child);
+        if (child.geometry) child.geometry.dispose();
+        if (child.material) {
+          if (child.material.map && !Object.values(paintingTextureCache).includes(child.material.map)) {
+            child.material.map.dispose();
+          }
+          child.material.dispose();
+        }
+      }
+
+      const W = wCm * SCALE;
+      const D = dCm * SCALE;
+      const H = hCm * SCALE;
+      const mainColor = new THREE.Color(colorHex);
+      const darkColor = mainColor.clone().multiplyScalar(0.75);
+      const lightColor = mainColor.clone().lerp(new THREE.Color(0xffffff), 0.25);
+
+      const mainMat = new THREE.MeshStandardMaterial({ color: mainColor, roughness: 0.65, metalness: 0.04 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: darkColor, roughness: 0.7, metalness: 0.08 });
+      const metalMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.65 });
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55 });
+
+      const addPart = (geo, mat, x, y, z) => {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(x, y, z);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        group.add(m);
+        return m;
+      };
+
+      if (type === 'desk') {
+        // PC Masası: Tabla, 4 ayak, monitör, klavye
+        const topThick = Math.min(0.045, H * 0.12);
+        const legH = H - topThick;
+        const legW = 0.045;
+
+        addPart(new THREE.BoxGeometry(W, topThick, D), mainMat, 0, legH + topThick / 2, 0);
+        // 4 metal ayak
+        const lx = W / 2 - legW / 2 - 0.03;
+        const lz = D / 2 - legW / 2 - 0.03;
+        addPart(new THREE.BoxGeometry(legW, legH, legW), metalMat, -lx, legH / 2, -lz);
+        addPart(new THREE.BoxGeometry(legW, legH, legW), metalMat, lx, legH / 2, -lz);
+        addPart(new THREE.BoxGeometry(legW, legH, legW), metalMat, -lx, legH / 2, lz);
+        addPart(new THREE.BoxGeometry(legW, legH, legW), metalMat, lx, legH / 2, lz);
+
+        // Arka perde / çapraz destek
+        addPart(new THREE.BoxGeometry(W - 0.12, legH * 0.35, 0.02), darkMat, 0, legH * 0.72, -lz);
+
+        // Monitör (masa üstünde dekoratif)
+        const monW = Math.min(W * 0.48, 0.62);
+        const monH = Math.min(0.36, monW * 0.58);
+        const monY = H + 0.09 + monH / 2;
+        const monZ = -D * 0.25;
+        addPart(new THREE.BoxGeometry(0.18, 0.015, 0.14), metalMat, 0, H + 0.008, monZ);
+        addPart(new THREE.BoxGeometry(0.04, 0.12, 0.03), metalMat, 0, H + 0.06, monZ - 0.02);
+        addPart(new THREE.BoxGeometry(monW, monH, 0.025), metalMat, 0, monY, monZ);
+        const screenMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x1d4ed8, emissiveIntensity: 0.22, roughness: 0.2 });
+        addPart(new THREE.BoxGeometry(monW - 0.03, monH - 0.03, 0.005), screenMat, 0, monY, monZ + 0.014);
+
+        // Klavye + Mouse
+        const kbW = Math.min(W * 0.32, 0.38);
+        addPart(new THREE.BoxGeometry(kbW, 0.015, 0.13), metalMat, -0.05, H + 0.008, D * 0.14);
+        addPart(new THREE.BoxGeometry(0.06, 0.018, 0.1), metalMat, kbW / 2 + 0.04, H + 0.009, D * 0.14);
+      } else if (type === 'wardrobe') {
+        // 3 Kapaklı 2 Çekmeceli Bebek/Çocuk Dolabı (Beyaz + Doğal Meşe)
+        const oakMat = new THREE.MeshStandardMaterial({ color: mainColor, roughness: 0.62, metalness: 0.03 });
+        const oakDarkMat = new THREE.MeshStandardMaterial({ color: darkColor, roughness: 0.7 });
+        const panelWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8f9fa, roughness: 0.45 });
+        const trimWhiteMat = new THREE.MeshStandardMaterial({ color: 0xeef1f4, roughness: 0.5 });
+
+        const legH = Math.min(0.11, H * 0.06);
+        const frameT = 0.035;
+        const crownH = 0.055;
+        const baseRailH = 0.05;
+        const drawerZoneH = Math.min(0.24, H * 0.14);
+        const doorZoneH = H - legH - baseRailH - drawerZoneH - crownH - 0.02;
+
+        // 4 ahşap ayak
+        const footW = 0.055;
+        addPart(new THREE.BoxGeometry(footW, legH, footW), oakDarkMat, -W / 2 + footW / 2 + 0.01, legH / 2, D / 2 - footW / 2 - 0.01);
+        addPart(new THREE.BoxGeometry(footW, legH, footW), oakDarkMat, W / 2 - footW / 2 - 0.01, legH / 2, D / 2 - footW / 2 - 0.01);
+        addPart(new THREE.BoxGeometry(footW, legH, footW), oakDarkMat, -W / 2 + footW / 2 + 0.01, legH / 2, -D / 2 + footW / 2 + 0.01);
+        addPart(new THREE.BoxGeometry(footW, legH, footW), oakDarkMat, W / 2 - footW / 2 - 0.01, legH / 2, -D / 2 + footW / 2 + 0.01);
+
+        // Alt ahşap baza çerçevesi & üst taç
+        addPart(new THREE.BoxGeometry(W, baseRailH, D), oakMat, 0, legH + baseRailH / 2, 0);
+        addPart(new THREE.BoxGeometry(W + 0.01, crownH, D + 0.01), oakMat, 0, H - crownH / 2, 0);
+
+        // Yan ahşap paneller ve gövde
+        const bodyY = legH + baseRailH;
+        const bodyH = H - bodyY - crownH;
+        addPart(new THREE.BoxGeometry(frameT, bodyH, D), oakMat, -W / 2 + frameT / 2, bodyY + bodyH / 2, 0);
+        addPart(new THREE.BoxGeometry(frameT, bodyH, D), oakMat, W / 2 - frameT / 2, bodyY + bodyH / 2, 0);
+        addPart(new THREE.BoxGeometry(W - frameT * 2, bodyH, D - 0.03), panelWhiteMat, 0, bodyY + bodyH / 2, -0.015);
+
+        // Çekmece - kapak arası yatay meşe çıta
+        const midRailY = bodyY + drawerZoneH + 0.01;
+        addPart(new THREE.BoxGeometry(W - frameT * 2, 0.02, D - 0.01), oakMat, 0, midRailY, 0);
+
+        // Alt 2 geniş beyaz çekmece + ahşap yuvarlak kulplar
+        const innerW = W - frameT * 2;
+        const dGap = 0.012;
+        const drawerW = (innerW - dGap * 3) / 2;
+        const drawerY = bodyY + drawerZoneH / 2;
+        for (let i = 0; i < 2; i++) {
+          const dx = -innerW / 2 + dGap + drawerW / 2 + i * (drawerW + dGap);
+          addPart(new THREE.BoxGeometry(drawerW, drawerZoneH - 0.014, 0.024), panelWhiteMat, dx, drawerY, D / 2 - 0.008);
+          addPart(new THREE.BoxGeometry(drawerW - 0.06, drawerZoneH - 0.06, 0.008), trimWhiteMat, dx, drawerY, D / 2 + 0.005);
+          // Yuvarlak ahşap kulp
+          const knob = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 10), oakDarkMat);
+          knob.position.set(dx, drawerY, D / 2 + 0.022);
+          knob.castShadow = true;
+          group.add(knob);
+        }
+
+        // Üst 4 beyaz kapak (üst çıtalı + alt panjurlu görünüm)
+        const doorCount = 4;
+        const doorGap = 0.007;
+        const doorW = (innerW - doorGap * (doorCount + 1)) / doorCount;
+        const doorY = midRailY + 0.01 + doorZoneH / 2;
+        for (let i = 0; i < doorCount; i++) {
+          const dx = -innerW / 2 + doorGap + doorW / 2 + i * (doorW + doorGap);
+          addPart(new THREE.BoxGeometry(doorW, doorZoneH - 0.01, 0.024), panelWhiteMat, dx, doorY, D / 2 - 0.008);
+          // Üst çerçeve kabartması
+          addPart(new THREE.BoxGeometry(Math.max(0.04, doorW - 0.05), doorZoneH * 0.48, 0.007), trimWhiteMat, dx, doorY + doorZoneH * 0.2, D / 2 + 0.005);
+          // Alt panjur çıtaları
+          const louverCount = 7;
+          const louverH = doorZoneH * 0.34;
+          const louverBaseY = doorY - doorZoneH * 0.26;
+          for (let l = 0; l < louverCount; l++) {
+            const ly = louverBaseY - louverH / 2 + ((l + 0.5) / louverCount) * louverH;
+            addPart(new THREE.BoxGeometry(Math.max(0.04, doorW - 0.06), 0.012, 0.009), trimWhiteMat, dx, ly, D / 2 + 0.006);
+          }
+          // Yuvarlak ahşap kulp (çift kapak eşleşmeli: 1-2 ve 3-4 ortada buluşur)
+          const knobX = i % 2 === 0 ? dx + doorW / 2 - 0.038 : dx - doorW / 2 + 0.038;
+          const knob = new THREE.Mesh(new THREE.SphereGeometry(0.016, 12, 10), oakDarkMat);
+          knob.position.set(knobX, doorY - 0.04, D / 2 + 0.022);
+          knob.castShadow = true;
+          group.add(knob);
+        }
+      } else if (type === 'crib') {
+        // Ev Tipi Montessori Beşik (Beyaz + Doğal Meşe Çatı, Pencere Rafları, Alt Çekmece)
+        const oakMat = new THREE.MeshStandardMaterial({ color: mainColor, roughness: 0.62, metalness: 0.03 });
+        const oakDarkMat = new THREE.MeshStandardMaterial({ color: darkColor, roughness: 0.7 });
+        const bodyWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8f9fa, roughness: 0.45 });
+        const trimWhiteMat = new THREE.MeshStandardMaterial({ color: 0xeef1f4, roughness: 0.5 });
+
+        const postW = 0.055;
+        const drawerH = Math.min(0.19, H * 0.14);
+        const railTopY = Math.min(H * 0.58, 0.84);
+        const sideWallH = railTopY;
+        const eaveY = H * 0.76; // Ev çatısının yan saçak yüksekliği
+
+        // Alt çekmece / yavru yatak modülü (3 panelli, 2 ahşap kulplu)
+        addPart(new THREE.BoxGeometry(W - postW * 2, drawerH, D - 0.04), bodyWhiteMat, 0, drawerH / 2 + 0.01, 0);
+        const subW = (W - postW * 2 - 0.08) / 3;
+        for (let i = 0; i < 3; i++) {
+          const sx = -subW + i * subW;
+          addPart(new THREE.BoxGeometry(subW - 0.03, drawerH - 0.05, 0.01), trimWhiteMat, sx, drawerH / 2 + 0.01, D / 2 - 0.015);
+          if (i !== 1) {
+            const knob = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), oakDarkMat);
+            knob.position.set(sx, drawerH / 2 + 0.01, D / 2 + 0.002);
+            group.add(knob);
+          }
+        }
+
+        // Ön alt kapalı beyaz korkuluk bandı + yan köşe meşe direkler
+        const lowerBandH = Math.max(0.18, (railTopY - drawerH) * 0.46);
+        const lowerBandY = drawerH + 0.02 + lowerBandH / 2;
+        addPart(new THREE.BoxGeometry(W - postW * 2, lowerBandH, 0.03), bodyWhiteMat, 0, lowerBandY, D / 2 - 0.015);
+
+        // Sol ve sağ ön meşe köşe dikmeleri
+        addPart(new THREE.BoxGeometry(postW, sideWallH, postW), oakMat, -W / 2 + postW / 2, sideWallH / 2, D / 2 - postW / 2);
+        addPart(new THREE.BoxGeometry(postW, sideWallH, postW), oakMat, W / 2 - postW / 2, sideWallH / 2, D / 2 - postW / 2);
+
+        // Sol ve sağ yan beyaz paneller + üst meşe çıtalar
+        addPart(new THREE.BoxGeometry(0.035, sideWallH - 0.04, D - postW), bodyWhiteMat, -W / 2 + 0.02, sideWallH / 2, 0);
+        addPart(new THREE.BoxGeometry(0.035, sideWallH - 0.04, D - postW), bodyWhiteMat, W / 2 - 0.02, sideWallH / 2, 0);
+        addPart(new THREE.BoxGeometry(0.045, 0.03, D), oakMat, -W / 2 + 0.022, sideWallH, 0);
+        addPart(new THREE.BoxGeometry(0.045, 0.03, D), oakMat, W / 2 - 0.022, sideWallH, 0);
+
+        // Ön üst parmaklıklar ve üst küpeşte
+        const slatBottomY = drawerH + 0.02 + lowerBandH;
+        const slatH = Math.max(0.15, railTopY - slatBottomY - 0.03);
+        addPart(new THREE.BoxGeometry(W - postW * 2, 0.035, 0.035), bodyWhiteMat, 0, railTopY - 0.017, D / 2 - 0.017);
+        const slatCount = Math.max(10, Math.floor((wCm - 20) / 8));
+        for (let i = 1; i < slatCount; i++) {
+          const sx = -W / 2 + postW + (i / slatCount) * (W - postW * 2);
+          addPart(new THREE.BoxGeometry(0.02, slatH, 0.018), bodyWhiteMat, sx, slatBottomY + slatH / 2, D / 2 - 0.017);
+        }
+
+        // Yatak şiltesi ve yastıklar
+        const mattY = drawerH + 0.08;
+        addPart(new THREE.BoxGeometry(W - 0.09, 0.14, D - 0.09), whiteMat, 0, mattY, 0);
+        addPart(
+          new THREE.BoxGeometry(0.32, 0.14, 0.24),
+          new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.9 }),
+          -W * 0.28,
+          mattY + 0.12,
+          -D * 0.18
+        );
+
+        // Arka Ev Şeklinde Başlık Duvarı (Beşgen + Meşe Çatı Çıtası)
+        const houseShape = new THREE.Shape();
+        const hw = W / 2 - 0.01;
+        houseShape.moveTo(-hw, 0);
+        houseShape.lineTo(hw, 0);
+        houseShape.lineTo(hw, eaveY);
+        houseShape.lineTo(0, H);
+        houseShape.lineTo(-hw, eaveY);
+        houseShape.closePath();
+
+        const houseGeo = new THREE.ExtrudeGeometry(houseShape, { depth: 0.035, bevelEnabled: false });
+        const houseMesh = new THREE.Mesh(houseGeo, bodyWhiteMat);
+        houseMesh.position.set(0, 0, -D / 2);
+        houseMesh.castShadow = true;
+        houseMesh.receiveShadow = true;
+        group.add(houseMesh);
+
+        // Meşe çatı çerçevesi (sol ve sağ eğimli kirişler + dikey arka kenarlar)
+        const roofSpan = Math.hypot(hw, H - eaveY);
+        const roofAngle = Math.atan2(H - eaveY, hw);
+        const leftRoof = new THREE.Mesh(new THREE.BoxGeometry(roofSpan + 0.04, 0.042, 0.05), oakMat);
+        leftRoof.position.set(-hw / 2, (eaveY + H) / 2 + 0.01, -D / 2 + 0.018);
+        leftRoof.rotation.z = roofAngle;
+        leftRoof.castShadow = true;
+        group.add(leftRoof);
+
+        const rightRoof = new THREE.Mesh(new THREE.BoxGeometry(roofSpan + 0.04, 0.042, 0.05), oakMat);
+        rightRoof.position.set(hw / 2, (eaveY + H) / 2 + 0.01, -D / 2 + 0.018);
+        rightRoof.rotation.z = -roofAngle;
+        rightRoof.castShadow = true;
+        group.add(rightRoof);
+
+        addPart(new THREE.BoxGeometry(0.04, eaveY, 0.05), oakMat, -hw, eaveY / 2, -D / 2 + 0.018);
+        addPart(new THREE.BoxGeometry(0.04, eaveY, 0.05), oakMat, hw, eaveY / 2, -D / 2 + 0.018);
+
+        // Arka duvardaki 2 dekoratif panjurlu pencere rafı
+        const winY = (railTopY + eaveY) / 2 - 0.04;
+        const winW = Math.min(0.42, W * 0.25);
+        const winH = Math.min(0.28, (eaveY - railTopY) * 0.9);
+        [-W * 0.18, W * 0.18].forEach((wx) => {
+          addPart(new THREE.BoxGeometry(winW, winH, 0.03), trimWhiteMat, wx, winY, -D / 2 + 0.045);
+          addPart(new THREE.BoxGeometry(winW * 0.44, winH - 0.04, 0.015), bodyWhiteMat, wx - winW * 0.24, winY, -D / 2 + 0.062);
+          addPart(new THREE.BoxGeometry(winW * 0.44, winH - 0.04, 0.015), bodyWhiteMat, wx + winW * 0.24, winY, -D / 2 + 0.062);
+        });
+      } else if (type === 'dresser') {
+        // 3 Çekmeceli Bebek/Çocuk Şifonyeri (Beyaz + Doğal Meşe Çerçeve & Ayaklar)
+        const oakMat = new THREE.MeshStandardMaterial({ color: mainColor, roughness: 0.62, metalness: 0.03 });
+        const oakDarkMat = new THREE.MeshStandardMaterial({ color: darkColor, roughness: 0.7 });
+        const panelWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8f9fa, roughness: 0.45 });
+        const trimWhiteMat = new THREE.MeshStandardMaterial({ color: 0xeef1f4, roughness: 0.5 });
+
+        const legH = Math.min(0.11, H * 0.12);
+        const backLedgeH = Math.min(0.08, H * 0.09);
+        const topThick = 0.03;
+        const baseRailH = 0.045;
+        const sideT = 0.032;
+        const cabinetTopY = H - backLedgeH;
+        const drawerAreaH = cabinetTopY - topThick - legH - baseRailH;
+
+        // 4 ahşap ayak
+        const footW = 0.05;
+        addPart(new THREE.BoxGeometry(footW, legH, footW), oakDarkMat, -W / 2 + footW / 2 + 0.01, legH / 2, D / 2 - footW / 2 - 0.01);
+        addPart(new THREE.BoxGeometry(footW, legH, footW), oakDarkMat, W / 2 - footW / 2 - 0.01, legH / 2, D / 2 - footW / 2 - 0.01);
+        addPart(new THREE.BoxGeometry(footW, legH, footW), oakDarkMat, -W / 2 + footW / 2 + 0.01, legH / 2, -D / 2 + footW / 2 + 0.01);
+        addPart(new THREE.BoxGeometry(footW, legH, footW), oakDarkMat, W / 2 - footW / 2 - 0.01, legH / 2, -D / 2 + footW / 2 + 0.01);
+
+        // Alt meşe baza, üst meşe tabla ve arka meşe bordür
+        addPart(new THREE.BoxGeometry(W, baseRailH, D), oakMat, 0, legH + baseRailH / 2, 0);
+        addPart(new THREE.BoxGeometry(W + 0.015, topThick, D + 0.015), oakMat, 0, cabinetTopY - topThick / 2, 0);
+        addPart(new THREE.BoxGeometry(W - 0.04, backLedgeH, 0.025), oakMat, 0, cabinetTopY + backLedgeH / 2, -D / 2 + 0.02);
+
+        // Yan meşe paneller + iç gövde
+        const bodyY = legH + baseRailH;
+        addPart(new THREE.BoxGeometry(sideT, drawerAreaH, D), oakMat, -W / 2 + sideT / 2, bodyY + drawerAreaH / 2, 0);
+        addPart(new THREE.BoxGeometry(sideT, drawerAreaH, D), oakMat, W / 2 - sideT / 2, bodyY + drawerAreaH / 2, 0);
+        addPart(new THREE.BoxGeometry(W - sideT * 2, drawerAreaH, D - 0.03), panelWhiteMat, 0, bodyY + drawerAreaH / 2, -0.015);
+
+        // 3 adet tam genişlikte beyaz çekmece + yuvarlak ahşap kulplar
+        const dGap = 0.01;
+        const singleH = (drawerAreaH - dGap * 4) / 3;
+        const innerW = W - sideT * 2 - 0.012;
+        for (let i = 0; i < 3; i++) {
+          const dy = bodyY + dGap + singleH / 2 + i * (singleH + dGap);
+          addPart(new THREE.BoxGeometry(innerW, singleH, 0.024), panelWhiteMat, 0, dy, D / 2 - 0.008);
+          addPart(new THREE.BoxGeometry(innerW - 0.07, singleH - 0.055, 0.008), trimWhiteMat, 0, dy, D / 2 + 0.005);
+          const knob = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 10), oakDarkMat);
+          knob.position.set(0, dy, D / 2 + 0.022);
+          knob.castShadow = true;
+          group.add(knob);
+        }
+
+        // Üstte küçük dekoratif vazo ve saksı
+        addPart(
+          new THREE.SphereGeometry(0.055, 14, 12),
+          new THREE.MeshStandardMaterial({ color: 0xe7dfd5, roughness: 0.4 }),
+          W * 0.28,
+          cabinetTopY + 0.05,
+          -0.02
+        );
+        addPart(
+          new THREE.CylinderGeometry(0.04, 0.032, 0.055, 12),
+          whiteMat,
+          -W * 0.3,
+          cabinetTopY + 0.028,
+          0.02
+        );
+        addPart(
+          new THREE.SphereGeometry(0.055, 10, 10),
+          new THREE.MeshStandardMaterial({ color: 0x3f7d44, roughness: 0.85 }),
+          -W * 0.3,
+          cabinetTopY + 0.08,
+          0.02
+        );
+      } else if (type === 'painting_1' || type === 'painting_2') {
+        // Çerçeveli Duvar Tablosu (Doğal Ahşap Çerçeve + Beyaz Paspartu + Fotoğraf)
+        const mountY = 1.52; // 152 cm yerden yükseklik (göz hizası / LED dalgasının üstü)
+        const frameT = Math.max(D, 0.032);
+        const borderW = 0.035;
+        const matPad = 0.025;
+
+        const frameOakMat = new THREE.MeshStandardMaterial({ color: mainColor, roughness: 0.58, metalness: 0.05 });
+        const passePartoutMat = new THREE.MeshStandardMaterial({ color: 0xfafaf8, roughness: 0.8 });
+
+        // Dış çerçeve ve arka gövde
+        addPart(new THREE.BoxGeometry(W, H, frameT), frameOakMat, 0, mountY + H / 2, 0);
+        // Beyaz paspartu matı
+        addPart(
+          new THREE.BoxGeometry(Math.max(0.05, W - borderW * 2), Math.max(0.05, H - borderW * 2), 0.006),
+          passePartoutMat,
+          0,
+          mountY + H / 2,
+          frameT / 2 + 0.002
+        );
+        // Fotoğraf tuvali
+        const photoW = Math.max(0.04, W - (borderW + matPad) * 2);
+        const photoH = Math.max(0.04, H - (borderW + matPad) * 2);
+        const photoMat = new THREE.MeshStandardMaterial({
+          map: getPaintingTexture(type),
+          roughness: 0.35,
+          metalness: 0.02,
+        });
+        const photoMesh = new THREE.Mesh(new THREE.PlaneGeometry(photoW, photoH), photoMat);
+        photoMesh.position.set(0, mountY + H / 2, frameT / 2 + 0.007);
+        group.add(photoMesh);
+
+        // Seçim çerçevesi ve etiket duvar yüksekliğinde
+        const selGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(W + 0.03, H + 0.03, frameT + 0.03));
+        const selMat = new THREE.LineBasicMaterial({ color: 0x2563eb, linewidth: 2 });
+        const selBox = new THREE.LineSegments(selGeo, selMat);
+        selBox.position.set(0, mountY + H / 2, 0);
+        selBox.name = '__selection_box__';
+        selBox.visible = false;
+        selBox.raycast = () => {};
+        group.add(selBox);
+
+        const badge = createTextBadge(name, 'rgba(30, 41, 59, 0.82)');
+        badge.position.set(0, mountY + H + 0.14, 0);
+        badge.scale.set(0.62, 0.17, 1);
+        badge.name = '__label_badge__';
+        badge.raycast = () => {};
+        group.add(badge);
+        return;
+      } else if (type === 'wall_decor') {
+        // Işıklı Ahşap Bebek Odası Duvar Süsü ("Altay") — Beşik üstü duvar montajlı
+        const mountY = 1.44; // 144 cm yükseklikten başlar (beşik çatısının hemen üstü)
+        const decorName = (name || 'Altay').replace(/\s*Duvar Süsü$/i, '').trim() || 'Altay';
+        const tex = createAltayWallDecorTexture(decorName);
+
+        // Arka ince ahşap montaj gölgesi / sıcak LED ışık alanı
+        const decorMat = new THREE.MeshBasicMaterial({
+          map: tex,
+          transparent: true,
+          alphaTest: 0.02,
+          side: THREE.DoubleSide,
+        });
+        const panel = new THREE.Mesh(new THREE.PlaneGeometry(W, H), decorMat);
+        panel.position.set(0, mountY + H / 2, D / 2);
+        group.add(panel);
+
+        // Gerçek sıcak LED duvar aydınlatması (duvara ve beşiğe yumuşak sarı ışık yansıtır)
+        const ledLight = new THREE.PointLight(0xffb454, 0.85, 2.4, 1.8);
+        ledLight.position.set(0, mountY + H / 2, D / 2 + 0.14);
+        group.add(ledLight);
+
+        // Seçim çerçevesi ve etiket bu modelde duvar yüksekliğinde olsun
+        const selGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(W + 0.03, H + 0.03, Math.max(D, 0.06) + 0.03));
+        const selMat = new THREE.LineBasicMaterial({ color: 0x2563eb, linewidth: 2 });
+        const selBox = new THREE.LineSegments(selGeo, selMat);
+        selBox.position.set(0, mountY + H / 2, 0);
+        selBox.name = '__selection_box__';
+        selBox.visible = false;
+        selBox.raycast = () => {};
+        group.add(selBox);
+
+        const badge = createTextBadge(name, 'rgba(139, 90, 43, 0.85)');
+        badge.position.set(0, mountY + H + 0.14, 0);
+        badge.scale.set(0.62, 0.17, 1);
+        badge.name = '__label_badge__';
+        badge.raycast = () => {};
+        group.add(badge);
+        return;
+      } else if (type === 'rocker') {
+        // ZİERRA Bukle Sallanan Emzirme / Anne Koltuğu (Krem Bukle + Doğal Ahşap Kızak)
+        const boucleMat = new THREE.MeshStandardMaterial({
+          color: mainColor,
+          roughness: 0.96,
+          metalness: 0.0,
+        });
+        const buttonMat = new THREE.MeshStandardMaterial({
+          color: darkColor,
+          roughness: 0.9,
+        });
+        const oakMat = new THREE.MeshStandardMaterial({
+          color: 0xc29361,
+          roughness: 0.62,
+          metalness: 0.03,
+        });
+
+        const runnerH = 0.045;
+        const legTopY = H * 0.36;
+        const seatY = legTopY + 0.06;
+        const seatW = W * 0.84;
+        const seatD = D * 0.68;
+
+        // 1. İki adet kavisli ahşap sallanan kızak (sol ve sağ)
+        const runnerPts = [];
+        const runnerHalfLen = D * 0.48;
+        for (let i = 0; i <= 18; i++) {
+          const t = (i / 18) * 2 - 1; // -1..1
+          const rz = t * runnerHalfLen;
+          const ry = 0.02 + t * t * 0.085;
+          runnerPts.push(new THREE.Vector3(0, ry, rz));
+        }
+        const runnerCurve = new THREE.CatmullRomCurve3(runnerPts);
+        const runnerGeo = new THREE.TubeGeometry(runnerCurve, 22, 0.02, 8, false);
+        runnerGeo.scale(0.85, 1.15, 1);
+
+        [-W * 0.33, W * 0.33].forEach((rx) => {
+          const runner = new THREE.Mesh(runnerGeo, oakMat);
+          runner.position.x = rx;
+          runner.castShadow = true;
+          runner.receiveShadow = true;
+          group.add(runner);
+
+          // Ön ve arka hafif açılı ahşap bacaklar
+          const frontLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.02, legTopY, 12), oakMat);
+          frontLeg.position.set(rx, legTopY / 2 + 0.02, seatD * 0.34);
+          frontLeg.rotation.x = 0.12;
+          frontLeg.castShadow = true;
+          group.add(frontLeg);
+
+          const backLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.02, legTopY, 12), oakMat);
+          backLeg.position.set(rx, legTopY / 2 + 0.02, -seatD * 0.32);
+          backLeg.rotation.x = -0.14;
+          backLeg.castShadow = true;
+          group.add(backLeg);
+        });
+
+        // 2. Yumuşak yuvarlatılmış oturma minderi
+        const seatMesh = addPart(new THREE.BoxGeometry(seatW, 0.14, seatD), boucleMat, 0, seatY, 0.02);
+        // Ön yuvarlatılmış dudak
+        const frontRoll = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, seatW, 14), boucleMat);
+        frontRoll.rotation.z = Math.PI / 2;
+        frontRoll.position.set(0, seatY, seatD / 2 + 0.02);
+        frontRoll.castShadow = true;
+        group.add(frontRoll);
+
+        // 3. Yüksek kemerli sırt yaslanma minderi (hafif geriye eğimli)
+        const backH = H - seatY - 0.04;
+        const backGroup = new THREE.Group();
+        backGroup.position.set(0, seatY + 0.02, -seatD * 0.38);
+        backGroup.rotation.x = -0.16;
+        group.add(backGroup);
+
+        const backShape = new THREE.Shape();
+        const bw = W * 0.45;
+        backShape.moveTo(-bw, 0);
+        backShape.lineTo(bw, 0);
+        backShape.lineTo(bw * 0.94, backH * 0.62);
+        backShape.quadraticCurveTo(bw * 0.82, backH, 0, backH);
+        backShape.quadraticCurveTo(-bw * 0.82, backH, -bw * 0.94, backH * 0.62);
+        backShape.closePath();
+
+        const backGeo = new THREE.ExtrudeGeometry(backShape, {
+          depth: 0.12,
+          bevelEnabled: true,
+          bevelThickness: 0.035,
+          bevelSize: 0.03,
+          bevelSegments: 4,
+        });
+        const backMesh = new THREE.Mesh(backGeo, boucleMat);
+        backMesh.position.z = -0.06;
+        backMesh.castShadow = true;
+        backMesh.receiveShadow = true;
+        backGroup.add(backMesh);
+
+        // Kapitone düğme detayları (sırtlıkta 6 adet)
+        const btnCoords = [
+          [-bw * 0.35, backH * 0.72],
+          [bw * 0.35, backH * 0.72],
+          [-bw * 0.46, backH * 0.48],
+          [0, backH * 0.54],
+          [bw * 0.46, backH * 0.48],
+          [0, backH * 0.3],
+        ];
+        btnCoords.forEach(([bx, by]) => {
+          const btn = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), buttonMat);
+          btn.position.set(bx, by, 0.095);
+          backGroup.add(btn);
+        });
+
+        // 4. Sol ve sağ kavisli dolgun kolçaklar
+        const armH = backH * 0.48;
+        const armShape = new THREE.Shape();
+        armShape.moveTo(-seatD * 0.42, 0);
+        armShape.lineTo(seatD * 0.48, 0);
+        armShape.quadraticCurveTo(seatD * 0.52, armH * 0.72, seatD * 0.25, armH * 0.78);
+        armShape.quadraticCurveTo(-seatD * 0.1, armH * 0.85, -seatD * 0.42, armH * 1.05);
+        armShape.closePath();
+
+        const armGeo = new THREE.ExtrudeGeometry(armShape, {
+          depth: 0.09,
+          bevelEnabled: true,
+          bevelThickness: 0.028,
+          bevelSize: 0.025,
+          bevelSegments: 4,
+        });
+        armGeo.rotateY(-Math.PI / 2); // +X -> +Z eksenine çevir
+
+        [-W * 0.42, W * 0.42].forEach((ax) => {
+          const arm = new THREE.Mesh(armGeo, boucleMat);
+          arm.position.set(ax + (ax < 0 ? 0.045 : 0.045), seatY - 0.02, 0.02);
+          arm.castShadow = true;
+          arm.receiveShadow = true;
+          group.add(arm);
+        });
+      } else if (type === 'bookshelf') {
+        // Çocuk Odası Kitaplığı (Beyaz + Doğal Meşe Çerçeve, Raflar ve Renkli Kitaplar)
+        const oakMat = new THREE.MeshStandardMaterial({ color: mainColor, roughness: 0.62, metalness: 0.03 });
+        const oakDarkMat = new THREE.MeshStandardMaterial({ color: darkColor, roughness: 0.7 });
+        const shelfWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8f9fa, roughness: 0.5 });
+
+        const legH = Math.min(0.1, H * 0.07);
+        const sideT = 0.028;
+        const topT = 0.03;
+        const backT = 0.015;
+        const bodyY = legH;
+        const bodyH = H - legH;
+
+        // 4 ahşap ayak
+        const footW = 0.042;
+        addPart(new THREE.BoxGeometry(footW, legH, footW), oakDarkMat, -W / 2 + footW / 2 + 0.01, legH / 2, D / 2 - footW / 2 - 0.01);
+        addPart(new THREE.BoxGeometry(footW, legH, footW), oakDarkMat, W / 2 - footW / 2 - 0.01, legH / 2, D / 2 - footW / 2 - 0.01);
+        addPart(new THREE.BoxGeometry(footW, legH, footW), oakDarkMat, -W / 2 + footW / 2 + 0.01, legH / 2, -D / 2 + footW / 2 + 0.01);
+        addPart(new THREE.BoxGeometry(footW, legH, footW), oakDarkMat, W / 2 - footW / 2 - 0.01, legH / 2, -D / 2 + footW / 2 + 0.01);
+
+        // Meşe dış çerçeve (sol, sağ, üst, alt) ve beyaz arkalık
+        addPart(new THREE.BoxGeometry(sideT, bodyH, D), oakMat, -W / 2 + sideT / 2, bodyY + bodyH / 2, 0);
+        addPart(new THREE.BoxGeometry(sideT, bodyH, D), oakMat, W / 2 - sideT / 2, bodyY + bodyH / 2, 0);
+        addPart(new THREE.BoxGeometry(W, topT, D), oakMat, 0, H - topT / 2, 0);
+        addPart(new THREE.BoxGeometry(W, topT, D), oakMat, 0, bodyY + topT / 2, 0);
+        addPart(new THREE.BoxGeometry(W - sideT * 2, bodyH - topT * 2, backT), shelfWhiteMat, 0, bodyY + bodyH / 2, -D / 2 + backT / 2);
+
+        // 4 iç raf (5 bölme)
+        const innerW = W - sideT * 2;
+        const innerH = bodyH - topT * 2;
+        const compartments = 5;
+        const compH = innerH / compartments;
+        const bookColors = [0x3b82f6, 0xef4444, 0x10b981, 0xf59e0b, 0x8b5cf6, 0xec4899, 0x14b8a6, 0x64748b];
+
+        for (let r = 0; r < compartments; r++) {
+          const shelfY = bodyY + topT + r * compH;
+          if (r > 0) {
+            addPart(new THREE.BoxGeometry(innerW, 0.022, D - backT - 0.01), shelfWhiteMat, 0, shelfY, backT / 2);
+          }
+
+          if (r === 0) {
+            // Alt bölmede 2 hasır/krem oyuncak kutusu
+            const boxW = innerW * 0.44;
+            const boxH = compH * 0.72;
+            const basketMat = new THREE.MeshStandardMaterial({ color: 0xe7dfd1, roughness: 0.85 });
+            addPart(new THREE.BoxGeometry(boxW, boxH, D * 0.78), basketMat, -innerW * 0.24, shelfY + 0.012 + boxH / 2, 0.01);
+            addPart(new THREE.BoxGeometry(boxW, boxH, D * 0.78), basketMat, innerW * 0.24, shelfY + 0.012 + boxH / 2, 0.01);
+          } else {
+            // Üst raflarda renkli dikey kitap dizileri
+            let curX = -innerW / 2 + 0.03;
+            let idx = r * 5;
+            while (curX < innerW / 2 - 0.08) {
+              const bw = 0.024 + ((idx * 7) % 15) * 0.0014;
+              const bh = compH * (0.58 + ((idx * 11) % 10) * 0.024);
+              const bd = D * (0.58 + ((idx * 3) % 5) * 0.04);
+              const bMat = new THREE.MeshStandardMaterial({
+                color: bookColors[idx % bookColors.length],
+                roughness: 0.65,
+              });
+              addPart(new THREE.BoxGeometry(bw, bh, bd), bMat, curX + bw / 2, shelfY + 0.012 + bh / 2, -0.01);
+              curX += bw + 0.006 + ((idx % 4 === 3) ? 0.045 : 0);
+              idx++;
+            }
+          }
+        }
+      } else if (type === 'bed') {
+        // Yatak: Baza, başlık, şilte ve yastık
+        const baseH = H * 0.45;
+        const mattH = H * 0.35;
+        addPart(new THREE.BoxGeometry(W, baseH, D), darkMat, 0, baseH / 2, 0);
+        addPart(new THREE.BoxGeometry(W, H + 0.35, 0.07), mainMat, 0, (H + 0.35) / 2, -D / 2 + 0.035);
+        addPart(new THREE.BoxGeometry(W - 0.04, mattH, D - 0.1), whiteMat, 0, baseH + mattH / 2, 0.03);
+        addPart(
+          new THREE.BoxGeometry(W * 0.6, 0.1, 0.36),
+          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.85 }),
+          0,
+          baseH + mattH + 0.05,
+          -D / 2 + 0.3
+        );
+      } else {
+        // Genel kutu / kitaplık / komodin / koltuk
+        addPart(new THREE.BoxGeometry(W, H, D), mainMat, 0, H / 2, 0);
+        // Üst kenar vurgusu
+        const edges = new THREE.EdgesGeometry(new THREE.BoxGeometry(W, H, D));
+        const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x0f172a, opacity: 0.18, transparent: true }));
+        line.position.y = H / 2;
+        group.add(line);
+      }
+
+      // Seçim çerçevesi (Selection Outline)
+      const selGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(W + 0.03, H + 0.03, D + 0.03));
+      const selMat = new THREE.LineBasicMaterial({ color: 0x2563eb, linewidth: 2 });
+      const selBox = new THREE.LineSegments(selGeo, selMat);
+      selBox.position.y = H / 2;
+      selBox.name = '__selection_box__';
+      selBox.visible = false;
+      selBox.raycast = () => {};
+      group.add(selBox);
+
+      // Eşya adı etiketi (üstünde)
+      const badge = createTextBadge(name, 'rgba(15, 23, 42, 0.78)');
+      badge.position.set(0, H + 0.22, 0);
+      badge.scale.set(0.62, 0.17, 1);
+      badge.name = '__label_badge__';
+      badge.raycast = () => {};
+      group.add(badge);
+    }
+
+    // =========================================================================
+    // 7. POLİGON İÇİ KONTROL & ÇARPIŞMA UYARISI
+    // =========================================================================
+    function isPointInPolygon(px, pz, poly) {
+      let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const xi = poly[i][0], zi = poly[i][1];
+        const xj = poly[j][0], zj = poly[j][1];
+        const intersect = zi > pz !== zj > pz && px < ((xj - xi) * (pz - zi)) / (zj - zi) + xi;
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    }
+
+    function getFootprintBoundsCm(item) {
+      const theta = item.group.rotation.y;
+      const cos = Math.cos(theta);
+      const sin = Math.sin(theta);
+      const cx = xToCm(item.group.position.x);
+      const cz = zToCm(item.group.position.z);
+      const hw = item.w / 2;
+      const hd = item.d / 2;
+
+      // 4 gerçek döndürülmüş köşe (0..360 derece tam uyumlu)
+      const localCorners = [
+        [-hw, -hd],
+        [hw, -hd],
+        [hw, hd],
+        [-hw, hd],
+      ];
+      const corners = localCorners.map(([lx, lz]) => [
+        cx + lx * cos + lz * sin,
+        cz - lx * sin + lz * cos,
+      ]);
+
+      const effW = Math.abs(item.w * cos) + Math.abs(item.d * sin);
+      const effD = Math.abs(item.w * sin) + Math.abs(item.d * cos);
+      return {
+        cx,
+        cz,
+        effW,
+        effD,
+        corners,
+        minX: cx - effW / 2,
+        maxX: cx + effW / 2,
+        minZ: cz - effD / 2,
+        maxZ: cz + effD / 2,
+      };
+    }
+
+    function checkItemPlacement(item) {
+      const b = getFootprintBoundsCm(item);
+      // Köşeleri merkeze doğru 1.5 cm içeri çekerek duvar temas toleransı uygula
+      const checkPts = b.corners.map(([px, pz]) => {
+        const dx = b.cx - px;
+        const dz = b.cz - pz;
+        const len = Math.hypot(dx, dz) || 1;
+        return [px + (dx / len) * 1.5, pz + (dz / len) * 1.5];
+      });
+      checkPts.push([b.cx, b.cz]);
+
+      const outsideWall = checkPts.some(([px, pz]) => !isPointInPolygon(px, pz, ROOM_POLYGON_CM));
+
+      const isWallItem = (t) => t === 'wall_decor' || t === 'painting_1' || t === 'painting_2';
+      let overlappingOther = false;
+      if (!isWallItem(item.type)) {
+        for (const other of furnitureItems) {
+          if (other === item || isWallItem(other.type)) continue;
+          const ob = getFootprintBoundsCm(other);
+          const overlapX = b.minX + 1 < ob.maxX && b.maxX - 1 > ob.minX;
+          const overlapZ = b.minZ + 1 < ob.maxZ && b.maxZ - 1 > ob.minZ;
+          if (overlapX && overlapZ) {
+            overlappingOther = true;
+            break;
+          }
+        }
+      }
+
+      const selBox = item.group.getObjectByName('__selection_box__');
+      if (selBox) {
+        if (outsideWall || overlappingOther) {
+          selBox.material.color.setHex(0xdc2626);
+          selBox.visible = true;
+        } else {
+          selBox.material.color.setHex(0x2563eb);
+          selBox.visible = selectedItem === item;
+        }
+      }
+
+      return { outsideWall, overlappingOther, bounds: b };
+    }
+
+    function clampItemToOuterBounds(item, applySnap = snapEnabled) {
+      const b = getFootprintBoundsCm(item);
+      let cx = b.cx;
+      let cz = b.cz;
+      if (applySnap) {
+        cx = Math.round(cx / SNAP_CM) * SNAP_CM;
+        cz = Math.round(cz / SNAP_CM) * SNAP_CM;
+      }
+      const halfW = b.effW / 2;
+      const halfD = b.effD / 2;
+      cx = Math.max(halfW, Math.min(ROOM_W - halfW, cx));
+      cz = Math.max(halfD, Math.min(ROOM_D - halfD, cz));
+
+      item.group.position.set(cmToX(cx), 0, cmToZ(cz));
+    }
+
+    function validateAllItems() {
+      furnitureItems.forEach((it) => checkItemPlacement(it));
+      updateSelectionStatusUI();
+    }
+
+    // =========================================================================
+    // 8. EŞYA EKLEME, SEÇME VE DRAGCONTROLS
+    // =========================================================================
+    const dragObjects = [];
+    let dragControls = null;
+    const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    const dragIntersectPoint = new THREE.Vector3();
+    const dragOffset = new THREE.Vector3();
+    let draggingItem = null;
+
+    function updatePointerNdc(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    }
+
+    window.addEventListener('pointermove', (e) => {
+      if (e.isPrimary === false) return;
+      updatePointerNdc(e.clientX, e.clientY);
+    });
+    window.addEventListener('pointerdown', (e) => {
+      if (e.isPrimary === false) return;
+      updatePointerNdc(e.clientX, e.clientY);
+    });
+    window.addEventListener('pointercancel', () => {
+      if (draggingItem) {
+        draggingItem = null;
+        orbitControls.enabled = true;
+        renderer.domElement.style.cursor = 'default';
+      }
+    });
+
+    function initDragControls() {
+      if (dragControls) {
+        dragControls.dispose();
+      }
+      dragControls = new DragControls(dragObjects, activeCamera, renderer.domElement);
+      dragControls.transformGroup = true;
+
+      dragControls.addEventListener('hoveron', () => {
+        renderer.domElement.style.cursor = 'grab';
+      });
+      dragControls.addEventListener('hoveroff', () => {
+        if (!draggingItem) renderer.domElement.style.cursor = 'default';
+      });
+
+      dragControls.addEventListener('dragstart', (event) => {
+        orbitControls.enabled = false;
+        renderer.domElement.style.cursor = 'grabbing';
+
+        const item = furnitureItems.find((f) => f.group === event.object);
+        if (item) {
+          draggingItem = item;
+          selectItem(item);
+
+          // Zemin düzlemiyle başlangıç kesişim ofsetini kaydet
+          raycaster.setFromCamera(pointerNdc, activeCamera);
+          if (raycaster.ray.intersectPlane(floorPlane, dragIntersectPoint)) {
+            dragOffset.copy(item.group.position).sub(dragIntersectPoint);
+            dragOffset.y = 0;
+          } else {
+            dragOffset.set(0, 0, 0);
+          }
+        }
+      });
+
+      dragControls.addEventListener('drag', (event) => {
+        if (!draggingItem) return;
+
+        // Zemin düzleminde (y=0) pürüzsüz sürükleme projeksiyonu
+        raycaster.setFromCamera(pointerNdc, activeCamera);
+        if (raycaster.ray.intersectPlane(floorPlane, dragIntersectPoint)) {
+          event.object.position.x = dragIntersectPoint.x + dragOffset.x;
+          event.object.position.z = dragIntersectPoint.z + dragOffset.z;
+        }
+        event.object.position.y = 0;
+
+        clampItemToOuterBounds(draggingItem);
+        validateAllItems();
+      });
+
+      dragControls.addEventListener('dragend', () => {
+        orbitControls.enabled = true;
+        renderer.domElement.style.cursor = 'default';
+        if (draggingItem) {
+          clampItemToOuterBounds(draggingItem);
+          draggingItem = null;
+          validateAllItems();
+        }
+      });
+    }
+
+    function addFurniture({ name, type = 'box', w, d, h, color, xCm = 140, zCm = 130, rotDeg = 0 }) {
+      const group = new THREE.Group();
+      group.position.set(cmToX(xCm), 0, cmToZ(zCm));
+      group.rotation.y = THREE.MathUtils.degToRad(rotDeg);
+      scene.add(group);
+
+      buildFurnitureVisuals(group, type, w, d, h, color, name);
+
+      const item = {
+        id: nextId++,
+        name,
+        type,
+        w,
+        d,
+        h,
+        color,
+        group,
+      };
+      furnitureItems.push(item);
+      dragObjects.push(group);
+
+      clampItemToOuterBounds(item, false);
+      validateAllItems();
+      renderFurnitureList();
+      return item;
+    }
+
+    function selectItem(item) {
+      selectedItem = item;
+      validateAllItems();
+      renderFurnitureList();
+      populateSelectionEditor();
+    }
+
+    function getItemRotationDeg(item) {
+      let deg = Math.round(THREE.MathUtils.radToDeg(item.group.rotation.y)) % 360;
+      if (deg < 0) deg += 360;
+      return deg;
+    }
+
+    function setSelectedRotationDeg(deg) {
+      if (!selectedItem) return;
+      const norm = ((deg % 360) + 360) % 360;
+      selectedItem.group.rotation.y = THREE.MathUtils.degToRad(norm);
+      clampItemToOuterBounds(selectedItem);
+      validateAllItems();
+      syncRotationInputs();
+    }
+
+    function rotateSelected(deg = 90) {
+      if (!selectedItem) return;
+      setSelectedRotationDeg(getItemRotationDeg(selectedItem) + deg);
+    }
+
+    function deleteSelected() {
+      if (!selectedItem) return;
+      const idx = furnitureItems.indexOf(selectedItem);
+      if (idx !== -1) {
+        scene.remove(selectedItem.group);
+        furnitureItems.splice(idx, 1);
+        const dIdx = dragObjects.indexOf(selectedItem.group);
+        if (dIdx !== -1) dragObjects.splice(dIdx, 1);
+      }
+      selectedItem = null;
+      validateAllItems();
+      renderFurnitureList();
+      populateSelectionEditor();
+    }
+
+    // Boşluğa tıklayınca seçimi kaldır (masaüstü + mobil dokunma uyumlu)
+    let pointerDownPos = { x: 0, y: 0 };
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (e.isPrimary === false) return;
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (e.isPrimary === false) return;
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (dist > 10 || (e.pointerType === 'mouse' && e.button !== 0)) return;
+
+      updatePointerNdc(e.clientX, e.clientY);
+      raycaster.setFromCamera(pointerNdc, activeCamera);
+      const hits = raycaster.intersectObjects(dragObjects, true);
+      if (hits.length === 0) {
+        selectItem(null);
+      }
+    });
+
+    // =========================================================================
+    // 9. UI REFERANSLARI VE ETKİLEŞİMLERİ (KAMERA, PANEL, ÖLÇÜ DEĞİŞTİRME)
+    // =========================================================================
+    const btnCam3D = document.getElementById('btn-cam-3d');
+    const btnCam2D = document.getElementById('btn-cam-2d');
+    const btnWallHeight = document.getElementById('btn-wall-height');
+    const btnLabels = document.getElementById('btn-labels');
+    const btnSnap = document.getElementById('btn-snap');
+    const btnResetCam = document.getElementById('btn-reset-cam');
+    const btnTogglePanel = document.getElementById('btn-toggle-panel');
+    const sidePanel = document.getElementById('side-panel');
+
+    const tabEdit = document.getElementById('tab-edit');
+    const tabAdd = document.getElementById('tab-add');
+    const panelEdit = document.getElementById('panel-edit');
+    const panelAdd = document.getElementById('panel-add');
+
+    const furnitureListEl = document.getElementById('furniture-list');
+    const noSelectionEl = document.getElementById('no-selection');
+    const selectionEditorEl = document.getElementById('selection-editor');
+    const selectionStatusEl = document.getElementById('selection-status');
+
+    const editName = document.getElementById('edit-name');
+    const editColor = document.getElementById('edit-color');
+    const editW = document.getElementById('edit-w');
+    const editD = document.getElementById('edit-d');
+    const editH = document.getElementById('edit-h');
+    const editRotRange = document.getElementById('edit-rot-range');
+    const editRotNum = document.getElementById('edit-rot-num');
+    const btnRotate = document.getElementById('btn-rotate');
+    const btnDelete = document.getElementById('btn-delete');
+    const bottomBarEl = document.getElementById('bottom-bar');
+    const mobileQuickBar = document.getElementById('mobile-quick-bar');
+    const mobileQuickTitle = document.getElementById('mobile-quick-title');
+
+    const isMobileScreen = () => window.innerWidth <= 760;
+
+    function updateMobileQuickBar() {
+      const showQuick = isMobileScreen() && !!selectedItem && sidePanel.classList.contains('hidden');
+      mobileQuickBar.classList.toggle('visible', showQuick);
+      if (selectedItem) {
+        mobileQuickTitle.textContent = selectedItem.name;
+      }
+      if (isMobileScreen()) {
+        bottomBarEl.classList.toggle('hidden', showQuick || !sidePanel.classList.contains('hidden'));
+      } else {
+        bottomBarEl.classList.remove('hidden');
+      }
+    }
+
+    // Mobilde başlangıçta paneli kapalı aç ki 3D oda tam ekran görünsün
+    if (isMobileScreen()) {
+      sidePanel.classList.add('hidden');
+      btnTogglePanel.textContent = 'Eşyalar';
+      updateMobileQuickBar();
+    }
+
+    function syncRotationInputs() {
+      if (!selectedItem) return;
+      const deg = getItemRotationDeg(selectedItem);
+      editRotRange.value = deg;
+      editRotNum.value = deg;
+    }
+
+    let lowWalls = false;
+    let labelsVisible = true;
+
+    // =========================================================================
+    // 10. KROKİDEKİ BAŞLANGIÇ MOBİLYALARI (Dolap, Şifonyer, Ev Tipi Beşik, PC Masası)
+    // =========================================================================
+    addFurniture({
+      name: '4 Kapaklı Dolap',
+      type: 'wardrobe',
+      w: 140,
+      d: 44,
+      h: 182,
+      color: '#c99c6d',
+      xCm: 22,
+      zCm: 72,
+      rotDeg: 90, // Sol duvar cam köşesine yaslı, kapaklar odaya bakar
+    });
+
+    addFurniture({
+      name: '3 Çekmeceli Şifonyer',
+      type: 'dresser',
+      w: 80,
+      d: 47,
+      h: 100,
+      color: '#c99c6d',
+      xCm: 24,
+      zCm: 186,
+      rotDeg: 90, // Sol duvarda dolabın hemen yanında
+    });
+
+    addFurniture({
+      name: 'Ev Tipi Karyola',
+      type: 'crib',
+      w: 205,
+      d: 92,
+      h: 93,
+      color: '#c99c6d',
+      xCm: 358,
+      zCm: 103,
+      rotDeg: 270, // Sağ duvara (206 cm) tam oturur, ön yüzü odaya bakar
+    });
+
+    addFurniture({
+      name: 'Altay Duvar Süsü',
+      type: 'wall_decor',
+      w: 135,
+      d: 6,
+      h: 105,
+      color: '#b79772',
+      xCm: 400,
+      zCm: 103,
+      rotDeg: 270, // Sağ duvarda karyolanın tam üstünde, odaya dönük
+    });
+
+    addFurniture({
+      name: 'Sallanan Koltuk',
+      type: 'rocker',
+      w: 72,
+      d: 82,
+      h: 92,
+      color: '#f3efe6',
+      xCm: 255,
+      zCm: 155,
+      rotDeg: 120, // Köşeye 120° açıyla yerleştirilmiş emzirme koltuğu
+    });
+
+    addFurniture({
+      name: 'Kitaplık',
+      type: 'bookshelf',
+      w: 70,
+      d: 20,
+      h: 165,
+      color: '#c99c6d',
+      xCm: 224,
+      zCm: 318,
+      rotDeg: 270, // 80 cm alt sağ girinti duvarına yaslı, raflar odaya bakar
+    });
+
+    addFurniture({
+      name: 'Tablo 1 (Gandalf)',
+      type: 'painting_1',
+      w: 65,
+      d: 4,
+      h: 55,
+      color: '#8d6e4c',
+      xCm: 265,
+      zCm: 202,
+      rotDeg: 180, // 193 cm duvarında, odaya dönük
+    });
+
+    addFurniture({
+      name: 'Tablo 2 (Çiçek Taç)',
+      type: 'painting_2',
+      w: 65,
+      d: 4,
+      h: 50,
+      color: '#8d6e4c',
+      xCm: 345,
+      zCm: 202,
+      rotDeg: 180, // 193 cm duvarında, Tablo 1'in yanında
+    });
+
+    initDragControls();
+
+    function setCameraMode(to2D) {
+      is2DMode = to2D;
+      btnCam2D.classList.toggle('active', to2D);
+      btnCam3D.classList.toggle('active', !to2D);
+
+      if (to2D) {
+        activeCamera = orthoCamera;
+        orthoCamera.position.set(0, 10, 0.001);
+        orthoCamera.zoom = isMobileScreen() ? 0.72 : 1.0;
+        orthoCamera.updateProjectionMatrix();
+        orbitControls.object = orthoCamera;
+        orbitControls.target.set(0, 0, 0);
+        orbitControls.enableRotate = false;
+        orbitControls.screenSpacePanning = true;
+        orbitControls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN };
+      } else {
+        activeCamera = perspCamera;
+        perspCamera.position.set(0.5, isMobileScreen() ? 5.6 : 4.6, isMobileScreen() ? 5.8 : 4.7);
+        orbitControls.object = perspCamera;
+        orbitControls.target.set(0, 0.4, 0);
+        orbitControls.enableRotate = true;
+        orbitControls.screenSpacePanning = false;
+        orbitControls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+      }
+
+      orbitControls.update();
+      initDragControls();
+    }
+
+    btnCam3D.addEventListener('click', () => setCameraMode(false));
+    btnCam2D.addEventListener('click', () => setCameraMode(true));
+
+    btnResetCam.addEventListener('click', () => setCameraMode(is2DMode));
+
+    btnWallHeight.addEventListener('click', () => {
+      lowWalls = !lowWalls;
+      const scaleY = lowWalls ? WALL_HEIGHT_LOW / WALL_HEIGHT_FULL : 1;
+      wallGroup.scale.y = scaleY;
+      btnWallHeight.textContent = lowWalls ? 'Duvar: Alçak' : 'Duvar: Tam';
+      btnWallHeight.classList.toggle('active-toggle', lowWalls);
+    });
+
+    btnLabels.addEventListener('click', () => {
+      labelsVisible = !labelsVisible;
+      labelGroup.visible = labelsVisible;
+      furnitureItems.forEach((it) => {
+        const b = it.group.getObjectByName('__label_badge__');
+        if (b) b.visible = labelsVisible;
+      });
+      btnLabels.classList.toggle('active-toggle', labelsVisible);
+    });
+
+    btnSnap.addEventListener('click', () => {
+      snapEnabled = !snapEnabled;
+      btnSnap.textContent = snapEnabled ? 'Izgara: 5 cm' : 'Izgara: Kapalı';
+      btnSnap.classList.toggle('active-toggle', snapEnabled);
+    });
+
+    btnTogglePanel.addEventListener('click', () => {
+      const hidden = sidePanel.classList.toggle('hidden');
+      btnTogglePanel.textContent = hidden ? (isMobileScreen() ? 'Eşyalar' : 'Paneli Aç') : 'Paneli Gizle';
+      updateMobileQuickBar();
+    });
+
+    document.getElementById('mq-rot-m15').addEventListener('click', () => rotateSelected(-15));
+    document.getElementById('mq-rot-p45').addEventListener('click', () => rotateSelected(45));
+    document.getElementById('mq-rot-p90').addEventListener('click', () => rotateSelected(90));
+    document.getElementById('mq-del').addEventListener('click', deleteSelected);
+    document.getElementById('mq-edit').addEventListener('click', () => {
+      sidePanel.classList.remove('hidden');
+      btnTogglePanel.textContent = 'Paneli Gizle';
+      tabEdit.click();
+      updateMobileQuickBar();
+    });
+
+    tabEdit.addEventListener('click', () => {
+      tabEdit.classList.add('active');
+      tabAdd.classList.remove('active');
+      panelEdit.classList.remove('hidden');
+      panelAdd.classList.add('hidden');
+    });
+
+    tabAdd.addEventListener('click', () => {
+      tabAdd.classList.add('active');
+      tabEdit.classList.remove('active');
+      panelAdd.classList.remove('hidden');
+      panelEdit.classList.add('hidden');
+    });
+
+    function renderFurnitureList() {
+      furnitureListEl.innerHTML = '';
+      furnitureItems.forEach((item) => {
+        const row = document.createElement('div');
+        row.className = 'furniture-item-row' + (selectedItem === item ? ' selected' : '');
+        row.innerHTML = `
+          <div class="furniture-item-left">
+            <span class="color-dot" style="background:${item.color}"></span>
+            <span class="furniture-item-name">${item.name}</span>
+          </div>
+          <span class="furniture-item-dims">${item.w}×${item.d}×${item.h}</span>
+        `;
+        row.addEventListener('click', () => selectItem(item));
+        furnitureListEl.appendChild(row);
+      });
+    }
+
+    function populateSelectionEditor() {
+      updateMobileQuickBar();
+      if (!selectedItem) {
+        noSelectionEl.classList.remove('hidden');
+        selectionEditorEl.classList.add('hidden');
+        return;
+      }
+      noSelectionEl.classList.add('hidden');
+      selectionEditorEl.classList.remove('hidden');
+
+      editName.value = selectedItem.name;
+      editColor.value = selectedItem.color;
+      editW.value = selectedItem.w;
+      editD.value = selectedItem.d;
+      editH.value = selectedItem.h;
+      syncRotationInputs();
+      updateSelectionStatusUI();
+    }
+
+    function updateSelectionStatusUI() {
+      if (!selectedItem) return;
+      const { outsideWall, overlappingOther, bounds } = checkItemPlacement(selectedItem);
+      const xPos = Math.round(bounds.cx);
+      const zPos = Math.round(bounds.cz);
+
+      if (outsideWall) {
+        selectionStatusEl.className = 'status-badge warning';
+        selectionStatusEl.textContent = `⚠ Duvar dışına taşıyor (X: ${xPos}, Z: ${zPos} cm)`;
+      } else if (overlappingOther) {
+        selectionStatusEl.className = 'status-badge warning';
+        selectionStatusEl.textContent = `⚠ Başka bir eşya ile çakışıyor`;
+      } else {
+        selectionStatusEl.className = 'status-badge';
+        selectionStatusEl.textContent = `Konum: X ${xPos} cm, Z ${zPos} cm`;
+      }
+    }
+
+    function applyEditChanges() {
+      if (!selectedItem) return;
+      const w = Math.max(20, Math.min(380, parseInt(editW.value, 10) || selectedItem.w));
+      const d = Math.max(20, Math.min(340, parseInt(editD.value, 10) || selectedItem.d));
+      const h = Math.max(15, Math.min(255, parseInt(editH.value, 10) || selectedItem.h));
+      const name = editName.value.trim() || selectedItem.name;
+      const color = editColor.value;
+
+      selectedItem.w = w;
+      selectedItem.d = d;
+      selectedItem.h = h;
+      selectedItem.name = name;
+      selectedItem.color = color;
+
+      buildFurnitureVisuals(selectedItem.group, selectedItem.type, w, d, h, color, name);
+      const b = selectedItem.group.getObjectByName('__label_badge__');
+      if (b) b.visible = labelsVisible;
+
+      clampItemToOuterBounds(selectedItem);
+      validateAllItems();
+      renderFurnitureList();
+    }
+
+    [editW, editD, editH, editColor].forEach((input) => input.addEventListener('input', applyEditChanges));
+    editName.addEventListener('change', applyEditChanges);
+
+    editRotRange.addEventListener('input', () => setSelectedRotationDeg(parseFloat(editRotRange.value) || 0));
+    editRotNum.addEventListener('input', () => setSelectedRotationDeg(parseFloat(editRotNum.value) || 0));
+
+    btnRotate.addEventListener('click', () => rotateSelected(45));
+    btnDelete.addEventListener('click', deleteSelected);
+
+    // Hazır şablonlardan eşya ekleme
+    const PRESETS = {
+      desk: { name: 'PC Masası', type: 'desk', w: 140, d: 70, h: 75, color: '#8d6e63' },
+      wardrobe: { name: '4 Kapaklı Dolap', type: 'wardrobe', w: 140, d: 44, h: 182, color: '#c99c6d' },
+      crib: { name: 'Ev Tipi Karyola', type: 'crib', w: 205, d: 92, h: 93, color: '#c99c6d' },
+      dresser: { name: '3 Çekmeceli Şifonyer', type: 'dresser', w: 80, d: 47, h: 100, color: '#c99c6d' },
+      wall_decor: { name: 'Altay Duvar Süsü', type: 'wall_decor', w: 135, d: 6, h: 105, color: '#b79772' },
+      rocker: { name: 'Sallanan Koltuk', type: 'rocker', w: 72, d: 82, h: 92, color: '#f3efe6' },
+      bed: { name: 'Tek Kişilik Yatak', type: 'bed', w: 100, d: 200, h: 55, color: '#94a3b8' },
+      bookshelf: { name: 'Kitaplık', type: 'bookshelf', w: 70, d: 20, h: 165, color: '#c99c6d' },
+    };
+
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = PRESETS[btn.dataset.preset];
+        if (!p) return;
+        const created = addFurniture({ ...p, xCm: 170, zCm: 110 });
+        selectItem(created);
+        tabEdit.click();
+      });
+    });
+
+    document.getElementById('btn-add-custom').addEventListener('click', () => {
+      const name = document.getElementById('add-name').value.trim() || 'Özel Eşya';
+      const color = document.getElementById('add-color').value;
+      const w = Math.max(20, Math.min(380, parseInt(document.getElementById('add-w').value, 10) || 60));
+      const d = Math.max(20, Math.min(340, parseInt(document.getElementById('add-d').value, 10) || 50));
+      const h = Math.max(15, Math.min(255, parseInt(document.getElementById('add-h').value, 10) || 60));
+      const created = addFurniture({ name, type: 'box', w, d, h, color, xCm: 170, zCm: 110 });
+      selectItem(created);
+      tabEdit.click();
+    });
+
+    // Klavye kısayolları: WASD kamera gezme, Q/E kamera döndürme, +/- yakınlaştırma,
+    // Ok tuşları ile seçili eşyayı taşıma (Shift ile 1 cm hassas), R döndürme, Tab eşya seçme, Space 2D/3D
+    const pressedKeys = new Set();
+
+    function moveSelectedByKey(dirX, dirZ, fine = false) {
+      if (!selectedItem) return;
+      const stepCm = fine ? 1 : snapEnabled ? SNAP_CM : 5;
+
+      // Kamera bakış yönüne göre yatay ileri / sağ vektörlerini hesapla
+      const forward = new THREE.Vector3();
+      activeCamera.getWorldDirection(forward);
+      forward.y = 0;
+      if (forward.lengthSq() < 0.0001) forward.set(0, 0, -1);
+      forward.normalize();
+      const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+
+      // En yakın ana eksene (X veya Z) hizala ki eşya duvarlara paralel düz gitsin
+      const moveVec = new THREE.Vector3()
+        .addScaledVector(right, dirX)
+        .addScaledVector(forward, dirZ);
+
+      let dxCm = 0;
+      let dzCm = 0;
+      if (Math.abs(moveVec.x) >= Math.abs(moveVec.z)) {
+        dxCm = Math.sign(moveVec.x) * stepCm;
+      } else {
+        dzCm = Math.sign(moveVec.z) * stepCm;
+      }
+
+      const prevSnap = snapEnabled;
+      if (fine) snapEnabled = false;
+      selectedItem.group.position.x += dxCm * SCALE;
+      selectedItem.group.position.z += dzCm * SCALE;
+      clampItemToOuterBounds(selectedItem);
+      snapEnabled = prevSnap;
+      validateAllItems();
+    }
+
+    window.addEventListener('keydown', (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+      const key = e.key.toLowerCase();
+      pressedKeys.add(key);
+
+      if (key === 'r') {
+        rotateSelected(e.shiftKey ? 15 : 90);
+      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+        deleteSelected();
+      } else if (e.key === ' ') {
+        e.preventDefault();
+        setCameraMode(!is2DMode);
+      } else if (e.key === '0') {
+        setCameraMode(is2DMode);
+      } else if (e.key === 'Escape') {
+        selectItem(null);
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        if (furnitureItems.length > 0) {
+          const curIdx = selectedItem ? furnitureItems.indexOf(selectedItem) : -1;
+          const nextIdx = (curIdx + (e.shiftKey ? -1 : 1) + furnitureItems.length) % furnitureItems.length;
+          selectItem(furnitureItems[nextIdx]);
+        }
+      } else if (selectedItem && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+        e.preventDefault();
+        if (e.key === 'ArrowUp') moveSelectedByKey(0, 1, e.shiftKey);
+        if (e.key === 'ArrowDown') moveSelectedByKey(0, -1, e.shiftKey);
+        if (e.key === 'ArrowLeft') moveSelectedByKey(-1, 0, e.shiftKey);
+        if (e.key === 'ArrowRight') moveSelectedByKey(1, 0, e.shiftKey);
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      pressedKeys.delete(e.key.toLowerCase());
+    });
+    window.addEventListener('blur', () => pressedKeys.clear());
+
+    function updateKeyboardCamera() {
+      const panSpeed = is2DMode ? 0.055 / Math.max(0.4, orthoCamera.zoom) : 0.065;
+      const rotSpeed = 0.028;
+
+      const forward = new THREE.Vector3();
+      activeCamera.getWorldDirection(forward);
+      forward.y = 0;
+      if (forward.lengthSq() < 0.0001) forward.set(0, 0, -1);
+      forward.normalize();
+      const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+
+      const panDelta = new THREE.Vector3();
+      const useArrowsForCam = !selectedItem;
+
+      if (pressedKeys.has('w') || (useArrowsForCam && pressedKeys.has('arrowup'))) panDelta.add(forward);
+      if (pressedKeys.has('s') || (useArrowsForCam && pressedKeys.has('arrowdown'))) panDelta.sub(forward);
+      if (pressedKeys.has('d') || (useArrowsForCam && pressedKeys.has('arrowright'))) panDelta.add(right);
+      if (pressedKeys.has('a') || (useArrowsForCam && pressedKeys.has('arrowleft'))) panDelta.sub(right);
+
+      if (panDelta.lengthSq() > 0) {
+        panDelta.normalize().multiplyScalar(panSpeed);
+        activeCamera.position.add(panDelta);
+        orbitControls.target.add(panDelta);
+      }
+
+      // Q / E ile kamerayı odanın etrafında 360° döndür (3D modda)
+      if (!is2DMode && (pressedKeys.has('q') || pressedKeys.has('e'))) {
+        const angle = pressedKeys.has('q') ? rotSpeed : -rotSpeed;
+        const offset = perspCamera.position.clone().sub(orbitControls.target);
+        offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), angle);
+        perspCamera.position.copy(orbitControls.target).add(offset);
+      }
+
+      // , / . (veya Ö / Ç) ile seçili eşyayı 360° kesintisiz döndür
+      if (selectedItem) {
+        const rotLeft = pressedKeys.has(',') || pressedKeys.has('ö');
+        const rotRight = pressedKeys.has('.') || pressedKeys.has('ç');
+        if (rotLeft || rotRight) {
+          const deltaDeg = rotLeft ? 2.2 : -2.2;
+          selectedItem.group.rotation.y += THREE.MathUtils.degToRad(deltaDeg);
+          clampItemToOuterBounds(selectedItem);
+          validateAllItems();
+          syncRotationInputs();
+        }
+      }
+
+      // + / - veya Z / X ile yakınlaştır / uzaklaştır
+      const zoomIn = pressedKeys.has('+') || pressedKeys.has('=') || pressedKeys.has('z');
+      const zoomOut = pressedKeys.has('-') || pressedKeys.has('x');
+      if (zoomIn || zoomOut) {
+        if (is2DMode) {
+          orthoCamera.zoom = THREE.MathUtils.clamp(orthoCamera.zoom * (zoomIn ? 1.025 : 0.975), 0.45, 3.2);
+          orthoCamera.updateProjectionMatrix();
+        } else {
+          const offset = perspCamera.position.clone().sub(orbitControls.target);
+          const newLen = THREE.MathUtils.clamp(offset.length() * (zoomIn ? 0.975 : 1.025), 1.6, 13);
+          offset.setLength(newLen);
+          perspCamera.position.copy(orbitControls.target).add(offset);
+        }
+      }
+    }
+
+    // Pencere boyutu değişimi
+    window.addEventListener('resize', () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const asp = w / h;
+
+      perspCamera.aspect = asp;
+      perspCamera.updateProjectionMatrix();
+
+      orthoCamera.left = (-orthoFrustum * asp) / 2;
+      orthoCamera.right = (orthoFrustum * asp) / 2;
+      orthoCamera.top = orthoFrustum / 2;
+      orthoCamera.bottom = -orthoFrustum / 2;
+      orthoCamera.updateProjectionMatrix();
+
+      renderer.setSize(w, h);
+      updateMobileQuickBar();
+    });
+
+    // =========================================================================
+    // 11. ANİMASYON DÖNGÜSÜ
+    // =========================================================================
+    function animate() {
+      requestAnimationFrame(animate);
+      updateKeyboardCamera();
+      orbitControls.update();
+      renderer.render(scene, activeCamera);
+    }
+    animate();
+  </script>
+</body>
+</html>
