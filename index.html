@@ -654,8 +654,13 @@
     </div>
 
     <div class="toolbar-group">
+      <select id="select-wall-style" class="btn" title="Duvar tasarımını seç" aria-label="Duvar Tasarımı">
+        <option value="navy">Duvar: 1. Lacivert LED</option>
+        <option value="safari">Duvar: 2. Yeşil Safari</option>
+        <option value="plain">Duvar: 3. Düz Beyaz</option>
+      </select>
       <button id="btn-wall-height" class="btn" title="Duvar yüksekliğini tam veya alçak olarak değiştir">
-        Duvar: Tam
+        Yükseklik: Tam
       </button>
       <button id="btn-labels" class="btn active-toggle" title="Ölçü etiketlerini göster/gizle">
         Ölçüler
@@ -1237,7 +1242,10 @@
     addWallBox(-T, 357, DOOR_X1, 357 + T, 0, H);        // 5 cm sol alt duvar parçası
     addWallBox(DOOR_X1, 357, DOOR_X2, 357 + T, DOOR_H, H); // Kapı üstü lento
 
-    // --- Dalgalı Lacivert MDF Duvar Paneli + Arka Sıcak Beyaz LED Aydınlatma ---
+    // --- SEÇENEK 1: Dalgalı Lacivert MDF Duvar Paneli + Arka Sıcak Beyaz LED Aydınlatma ---
+    const navyWallGroup = new THREE.Group();
+    wallGroup.add(navyWallGroup);
+
     const navyPanelMat = new THREE.MeshStandardMaterial({
       color: 0x132944,
       roughness: 0.72,
@@ -1306,7 +1314,7 @@
       const segGroup = new THREE.Group();
       segGroup.position.set(cmToX((x1Cm + x2Cm) / 2), 0, cmToZ((z1Cm + z2Cm) / 2));
       segGroup.rotation.y = Math.atan2(nx, nz); // Yerel +Z daima odanın içine bakar
-      wallGroup.add(segGroup);
+      navyWallGroup.add(segGroup);
 
       // 1. Duvar yüzeyinde arkadan sızan sıcak beyaz LED ışık halosu
       const { tex, yMin, yMax } = createWavyLedHaloTexture(lenM, baseH, amp, freq, phase, glowBandH);
@@ -1376,6 +1384,363 @@
     addWavyNavyWall(DOOR_X2, 357, 236, 357, 0, -1, 130, 7, false);// Alt duvar (128 cm)
     addWavyNavyWall(0, 357, DOOR_X1, 357, 0, -1, 130, 3, false); // Sol alt köşe (5 cm)
     // Sol duvar (357 cm, dolap arkası): sade düz duvar
+
+    // --- SEÇENEK 2: Zeytin Yeşili Lambri (0..90 cm) + Safari Hayvan & Puantiye Duvar Stickerları ---
+    const safariWallGroup = new THREE.Group();
+    safariWallGroup.visible = false;
+    wallGroup.add(safariWallGroup);
+
+    function createGreenWainscotingTexture(lengthCm) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0, '#5a703a');
+      grad.addColorStop(0.5, '#4f6532');
+      grad.addColorStop(1, '#43572a');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 256);
+
+      const slats = Math.max(2, Math.round(lengthCm / 10));
+      const step = 512 / slats;
+      for (let i = 0; i <= slats; i++) {
+        const x = i * step;
+        ctx.fillStyle = 'rgba(22, 32, 12, 0.38)';
+        ctx.fillRect(x - 1.5, 0, 2.5, 256);
+        ctx.fillStyle = 'rgba(180, 205, 140, 0.14)';
+        ctx.fillRect(x + 1, 0, 1.5, 256);
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createSafariStickerTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 640;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 1. Arka plan toprak tonlu puantiyeler (zeytin, hardal, kahve, adaçayı)
+      const dotColors = ['#6b7c42', '#d4a656', '#7a3e24', '#a7b587', '#c59560', '#8d6245'];
+      for (let row = 0; row < 7; row++) {
+        for (let col = 0; col < 15; col++) {
+          const seed = row * 31 + col * 17;
+          const dx = 42 + col * 67 + ((seed * 13) % 24) - 12;
+          const dy = 48 + row * 72 + ((seed * 19) % 26) - 13;
+          if (dy > 550) continue;
+          const r = 7 + (seed % 6);
+          ctx.fillStyle = dotColors[seed % dotColors.length];
+          ctx.globalAlpha = 0.72;
+          ctx.beginPath();
+          ctx.arc(dx, dy, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+
+      // 2. İki yumuşak sulu boya bulut
+      const drawSoftCloud = (cx, cy, s) => {
+        ctx.save();
+        ctx.fillStyle = 'rgba(232, 240, 246, 0.92)';
+        ctx.strokeStyle = 'rgba(155, 175, 190, 0.55)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx - 58 * s, cy + 12 * s, 32 * s, Math.PI * 0.5, Math.PI * 1.45);
+        ctx.arc(cx - 22 * s, cy - 12 * s, 38 * s, Math.PI * 1.05, Math.PI * 1.88);
+        ctx.arc(cx + 26 * s, cy - 6 * s, 34 * s, Math.PI * 1.12, Math.PI * 1.92);
+        ctx.arc(cx + 60 * s, cy + 14 * s, 28 * s, Math.PI * 1.3, Math.PI * 0.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      };
+      drawSoftCloud(220, 125, 1.05);
+      drawSoftCloud(590, 195, 0.95);
+
+      // 3. Alt kenarda küçük yeşil yaprak demetleri
+      const drawLeaves = (lx, ly) => {
+        ctx.save();
+        ctx.translate(lx, ly);
+        const angles = [-0.65, -0.25, 0.25, 0.65];
+        angles.forEach((a, i) => {
+          ctx.save();
+          ctx.rotate(a);
+          ctx.fillStyle = i % 2 === 0 ? '#748a4a' : '#96a868';
+          ctx.beginPath();
+          ctx.ellipse(0, -18, 7, 18, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+        ctx.restore();
+      };
+      [55, 270, 480, 710, 920].forEach((lx) => drawLeaves(lx, 622));
+
+      // 4. Sevimli Bebek Fil (Sol)
+      ctx.save();
+      ctx.translate(160, 505);
+      // Kulaklar
+      ctx.fillStyle = '#c8d0d6';
+      ctx.beginPath();
+      ctx.ellipse(-66, -15, 42, 54, -0.2, 0, Math.PI * 2);
+      ctx.ellipse(66, -15, 42, 54, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e3d7d6';
+      ctx.beginPath();
+      ctx.ellipse(-62, -12, 24, 34, -0.2, 0, Math.PI * 2);
+      ctx.ellipse(62, -12, 24, 34, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      // Gövde ve bacaklar
+      ctx.fillStyle = '#bcc5cc';
+      ctx.beginPath();
+      ctx.roundRect(-42, 35, 84, 78, 28);
+      ctx.fill();
+      ctx.fillStyle = '#a7b2ba';
+      ctx.beginPath();
+      ctx.roundRect(-38, 86, 28, 32, 10);
+      ctx.roundRect(10, 86, 28, 32, 10);
+      ctx.fill();
+      // Kafa
+      ctx.fillStyle = '#c8d0d6';
+      ctx.beginPath();
+      ctx.arc(0, -12, 54, 0, Math.PI * 2);
+      ctx.fill();
+      // Hortum
+      ctx.strokeStyle = '#aeb8c0';
+      ctx.lineWidth = 20;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 6);
+      ctx.quadraticCurveTo(4, 42, 22, 48);
+      ctx.stroke();
+      // Gözler
+      ctx.fillStyle = '#222831';
+      ctx.beginPath();
+      ctx.arc(-20, -16, 5.5, 0, Math.PI * 2);
+      ctx.arc(20, -16, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 5. Zürafa (Sol-Orta)
+      ctx.save();
+      ctx.translate(365, 465);
+      // Bacaklar ve gövde
+      ctx.fillStyle = '#e7c38a';
+      ctx.fillRect(-30, 60, 14, 96);
+      ctx.fillRect(-10, 65, 14, 91);
+      ctx.fillRect(10, 65, 14, 91);
+      ctx.fillRect(26, 60, 14, 96);
+      ctx.beginPath();
+      ctx.ellipse(4, 52, 42, 38, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Uzun boyun
+      ctx.beginPath();
+      ctx.moveTo(-22, 35);
+      ctx.lineTo(-14, -95);
+      ctx.lineTo(14, -95);
+      ctx.lineTo(24, 35);
+      ctx.closePath();
+      ctx.fill();
+      // Kahverengi benekler
+      ctx.fillStyle = '#a35d2d';
+      [[-4, -55, 8], [6, -28, 9], [-8, -2, 10], [8, 28, 11], [-14, 52, 10], [18, 56, 9], [-2, 68, 8]].forEach(([sx, sy, sr]) => {
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      // Kafa, kulaklar ve boynuzlar
+      ctx.fillStyle = '#e7c38a';
+      ctx.beginPath();
+      ctx.ellipse(0, -108, 34, 30, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(-34, -118, 16, 8, -0.4, 0, Math.PI * 2);
+      ctx.ellipse(34, -118, 16, 8, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#9c5c2e';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(-12, -132); ctx.lineTo(-15, -152);
+      ctx.moveTo(12, -132); ctx.lineTo(15, -152);
+      ctx.stroke();
+      ctx.fillStyle = '#7a421d';
+      ctx.beginPath();
+      ctx.arc(-15, -154, 6, 0, Math.PI * 2);
+      ctx.arc(15, -154, 6, 0, Math.PI * 2);
+      ctx.fill();
+      // Gözler
+      ctx.fillStyle = '#222831';
+      ctx.beginPath();
+      ctx.arc(-13, -112, 4.5, 0, Math.PI * 2);
+      ctx.arc(13, -112, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 6. Sevimli Bebek Aslan (Orta-Sağ)
+      ctx.save();
+      ctx.translate(585, 515);
+      // Gövde
+      ctx.fillStyle = '#e9bd72';
+      ctx.beginPath();
+      ctx.ellipse(0, 62, 42, 44, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f5d9a6';
+      ctx.beginPath();
+      ctx.ellipse(0, 68, 22, 28, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Kabarık yele
+      ctx.fillStyle = '#b97b42';
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * 44, -8 + Math.sin(a) * 44, 22, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Yüz
+      ctx.fillStyle = '#f2ca82';
+      ctx.beginPath();
+      ctx.arc(0, -8, 38, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#222831';
+      ctx.beginPath();
+      ctx.arc(-14, -14, 4.5, 0, Math.PI * 2);
+      ctx.arc(14, -14, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#7c4522';
+      ctx.beginPath();
+      ctx.ellipse(0, -2, 8, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 7. Zebra (Sağ)
+      ctx.save();
+      ctx.translate(780, 505);
+      ctx.fillStyle = '#f3f1ed';
+      ctx.fillRect(-24, 48, 12, 68);
+      ctx.fillRect(14, 48, 12, 68);
+      ctx.beginPath();
+      ctx.ellipse(2, 34, 36, 30, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(-18, -28, 26, 34, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+      // Zebra çizgileri
+      ctx.strokeStyle = '#3a3532';
+      ctx.lineWidth = 5;
+      for (let s = -22; s <= 26; s += 12) {
+        ctx.beginPath();
+        ctx.moveTo(s, 10);
+        ctx.lineTo(s - 4, 52);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#222831';
+      ctx.beginPath();
+      ctx.arc(-26, -34, 4.2, 0, Math.PI * 2);
+      ctx.arc(-10, -34, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 8. Dalda Sallanan Maymun (Sağ Üst)
+      ctx.save();
+      ctx.translate(885, 295);
+      ctx.strokeStyle = '#7c5332';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(-65, -24);
+      ctx.quadraticCurveTo(0, -10, 68, -28);
+      ctx.stroke();
+      // Kulaklar, kafa, gövde
+      ctx.fillStyle = '#9c6844';
+      ctx.beginPath();
+      ctx.arc(-34, -2, 14, 0, Math.PI * 2);
+      ctx.arc(34, -2, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(0, -2, 28, 0, Math.PI * 2);
+      ctx.ellipse(0, 44, 22, 28, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Açık renk yüz
+      ctx.fillStyle = '#e7c6a3';
+      ctx.beginPath();
+      ctx.ellipse(0, 4, 20, 17, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#222831';
+      ctx.beginPath();
+      ctx.arc(-8, -2, 3.8, 0, Math.PI * 2);
+      ctx.arc(8, -2, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const greenRailMat = new THREE.MeshStandardMaterial({
+      color: 0x4b6030,
+      roughness: 0.65,
+      metalness: 0.03,
+    });
+    const safariStickerMat = new THREE.MeshBasicMaterial({
+      map: createSafariStickerTexture(),
+      transparent: true,
+      depthWrite: false,
+    });
+
+    function addGreenSafariWall(x1Cm, z1Cm, x2Cm, z2Cm, nx, nz, withStickers = false) {
+      const lenCm = Math.hypot(x2Cm - x1Cm, z2Cm - z1Cm);
+      if (lenCm < 1) return;
+      const panelH = WIN_Y1 * SCALE; // Pencere hizası: 90 cm
+      const panelT = 0.014;
+      const railH = 0.045;
+      const railT = 0.026;
+
+      const segGroup = new THREE.Group();
+      segGroup.position.set(cmToX((x1Cm + x2Cm) / 2), 0, cmToZ((z1Cm + z2Cm) / 2));
+      segGroup.rotation.y = Math.atan2(nx, nz);
+      safariWallGroup.add(segGroup);
+
+      const lenM = lenCm * SCALE;
+      const panelMat = new THREE.MeshStandardMaterial({
+        map: createGreenWainscotingTexture(lenCm),
+        roughness: 0.72,
+        metalness: 0.02,
+      });
+
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(lenM, panelH, panelT), panelMat);
+      panel.position.set(0, panelH / 2, panelT / 2);
+      panel.receiveShadow = true;
+      segGroup.add(panel);
+
+      const topRail = new THREE.Mesh(new THREE.BoxGeometry(lenM, railH, railT), greenRailMat);
+      topRail.position.set(0, panelH - railH / 2 + 0.008, railT / 2);
+      topRail.castShadow = true;
+      topRail.receiveShadow = true;
+      segGroup.add(topRail);
+
+      if (withStickers) {
+        const stickerW = Math.min(lenM - 0.1, 1.85);
+        const stickerH = stickerW * (640 / 1024);
+        const stickerMesh = new THREE.Mesh(new THREE.PlaneGeometry(stickerW, stickerH), safariStickerMat);
+        stickerMesh.position.set(0, panelH + stickerH / 2 + 0.01, 0.008);
+        segGroup.add(stickerMesh);
+      }
+    }
+
+    // Seçenek 2: Tüm iç duvarlarda 90 cm zeytin yeşili lambri + ana duvarlarda Safari stickerları
+    addGreenSafariWall(0, 0, 404, 0, 0, 1, false);            // Üst duvar (cam altı dahil)
+    addGreenSafariWall(404, 0, 404, 206, -1, 0, true);        // Sağ duvar (206 cm - Safari)
+    addGreenSafariWall(211, 206, 404, 206, 0, -1, true);      // Alt sağ girinti (193 cm - Safari)
+    addGreenSafariWall(211, 206, 211, 278, -1, 0, false);     // Girinti dikey (72 cm)
+    addGreenSafariWall(211, 278, 236, 278, 0, 1, false);      // Girinti çıkıntı (25 cm)
+    addGreenSafariWall(236, 278, 236, 357, -1, 0, false);     // Girinti alt dikey (80 cm)
+    addGreenSafariWall(DOOR_X2, 357, 236, 357, 0, -1, true);  // Alt duvar (128 cm - Safari)
+    addGreenSafariWall(0, 357, DOOR_X1, 357, 0, -1, false);   // Sol alt köşe (5 cm)
+    addGreenSafariWall(0, 0, 0, 357, 1, 0, false);            // Sol duvar (357 cm)
 
     // Kapı Kasası, Kapı Kanadı ve Zemin Açılma Yayı
     const doorGroup = new THREE.Group();
@@ -2791,6 +3156,7 @@
     // =========================================================================
     const btnCam3D = document.getElementById('btn-cam-3d');
     const btnCam2D = document.getElementById('btn-cam-2d');
+    const selectWallStyle = document.getElementById('select-wall-style');
     const btnWallHeight = document.getElementById('btn-wall-height');
     const btnLabels = document.getElementById('btn-labels');
     const btnSnap = document.getElementById('btn-snap');
@@ -2988,11 +3354,17 @@
 
     btnResetCam.addEventListener('click', () => setCameraMode(is2DMode));
 
+    selectWallStyle.addEventListener('change', () => {
+      const style = selectWallStyle.value;
+      navyWallGroup.visible = style === 'navy';
+      safariWallGroup.visible = style === 'safari';
+    });
+
     btnWallHeight.addEventListener('click', () => {
       lowWalls = !lowWalls;
       const scaleY = lowWalls ? WALL_HEIGHT_LOW / WALL_HEIGHT_FULL : 1;
       wallGroup.scale.y = scaleY;
-      btnWallHeight.textContent = lowWalls ? 'Duvar: Alçak' : 'Duvar: Tam';
+      btnWallHeight.textContent = lowWalls ? 'Yükseklik: Alçak' : 'Yükseklik: Tam';
       btnWallHeight.classList.toggle('active-toggle', lowWalls);
     });
 
